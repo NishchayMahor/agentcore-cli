@@ -1,0 +1,427 @@
+{
+ "Description": "AgentCore stack for BB7Deploy deployed to default (us-west-2)",
+ "Resources": {
+  "ApplicationAgentTestAgentRuntimeExecutionRole86B9D615": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "bedrock-agentcore.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Description": "AgentCore Runtime execution role"
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB7Deploy-default/Application/AgentTestAgent/Runtime/ExecutionRole/Resource"
+   }
+  },
+  "ApplicationAgentTestAgentRuntimeExecutionRoleDefaultPolicy9BD1C787": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:bedrock:*:603141041947:inference-profile/*",
+        "arn:aws:bedrock:*::foundation-model/*"
+       ]
+      },
+      {
+       "Action": [
+        "logs:DescribeLogGroups",
+        "xray:PutTelemetryRecords",
+        "xray:PutTraceSegments"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:DescribeLogStreams",
+        "logs:FilterLogEvents",
+        "logs:GetLogEvents",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": "arn:aws:logs:us-west-2:603141041947:log-group:/aws/bedrock-agentcore/runtimes/*"
+      },
+      {
+       "Action": [
+        "bedrock-agentcore:CreateWorkloadIdentity",
+        "bedrock-agentcore:GetApiKeyCredential",
+        "bedrock-agentcore:GetResourceApiKey",
+        "bedrock-agentcore:GetResourceOauth2Token",
+        "bedrock-agentcore:GetWorkloadAccessTokenForUserId"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:bedrock-agentcore:*:603141041947:apikeycredentialprovider/*",
+        "arn:aws:bedrock-agentcore:*:603141041947:token-vault/*",
+        "arn:aws:bedrock-agentcore:*:603141041947:workload-identity-directory/*"
+       ]
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": "arn:aws:secretsmanager:*:603141041947:secret:bedrock-agentcore-identity!*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "ApplicationAgentTestAgentRuntimeExecutionRoleDefaultPolicy9BD1C787",
+    "Roles": [
+     {
+      "Ref": "ApplicationAgentTestAgentRuntimeExecutionRole86B9D615"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB7Deploy-default/Application/AgentTestAgent/Runtime/ExecutionRole/DefaultPolicy/Resource"
+   }
+  },
+  "ApplicationAgentTestAgentRuntime35C69D48": {
+   "Type": "AWS::BedrockAgentCore::Runtime",
+   "Properties": {
+    "AgentRuntimeArtifact": {
+     "CodeConfiguration": {
+      "Code": {
+       "S3": {
+        "Bucket": "cdk-hnb659fds-assets-603141041947-us-west-2",
+        "Prefix": "d491108cdbed9679fcbe81dca80412159bc8a8262762602e3697dc20e3606ae6.zip"
+       }
+      },
+      "EntryPoint": [
+       "opentelemetry-instrument",
+       "main.py"
+      ],
+      "Runtime": "PYTHON_3_12"
+     }
+    },
+    "AgentRuntimeName": "BB7Deploy_TestAgent",
+    "Description": "AgentCore Runtime: BB7Deploy_TestAgent",
+    "EnvironmentVariables": {
+     "CREDENTIAL_DEPLOYMGR_DEPLOYCDP_CDP_NAME": "DeployMgr-DeployCdp-cdp",
+     "AGENTCORE_PAYMENT_DEPLOYMGR_MANAGER_ARN": {
+      "Fn::GetAtt": [
+       "PaymentDeployMgr0B727190",
+       "PaymentManagerArn"
+      ]
+     },
+     "AGENTCORE_PAYMENT_DEPLOYMGR_PROCESS_PAYMENT_ROLE_ARN": {
+      "Fn::GetAtt": [
+       "PaymentDeployMgrProcessPaymentRole5D07534E",
+       "Arn"
+      ]
+     },
+     "AGENTCORE_PAYMENT_DEPLOYMGR_AUTO_PAYMENT": "true",
+     "AGENTCORE_PAYMENT_DEPLOYMGR_CONNECTOR_ID": {
+      "Fn::GetAtt": [
+       "PaymentDeployMgrDeployCdp7AD5C958",
+       "PaymentConnectorId"
+      ]
+     }
+    },
+    "NetworkConfiguration": {
+     "NetworkMode": "PUBLIC"
+    },
+    "RoleArn": {
+     "Fn::GetAtt": [
+      "ApplicationAgentTestAgentRuntimeExecutionRole86B9D615",
+      "Arn"
+     ]
+    }
+   },
+   "DependsOn": [
+    "ApplicationAgentTestAgentRuntimeExecutionRoleDefaultPolicy9BD1C787",
+    "ApplicationAgentTestAgentRuntimeExecutionRole86B9D615"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB7Deploy-default/Application/AgentTestAgent/Runtime/Resource"
+   }
+  },
+  "PaymentDeployMgrResourceRetrievalRoleD86A7FFA": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "bedrock-agentcore.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Description": "AgentCore payment resource retrieval role for DeployMgr"
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB7Deploy-default/PaymentDeployMgr/ResourceRetrievalRole/Resource"
+   }
+  },
+  "PaymentDeployMgrResourceRetrievalRoleDefaultPolicy68222A56": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "bedrock-agentcore:GetWorkloadIdentity",
+        "bedrock-agentcore:RetrieveToken",
+        "sts:SetContext"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": "arn:aws:secretsmanager:us-west-2:603141041947:secret:*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "PaymentDeployMgrResourceRetrievalRoleDefaultPolicy68222A56",
+    "Roles": [
+     {
+      "Ref": "PaymentDeployMgrResourceRetrievalRoleD86A7FFA"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB7Deploy-default/PaymentDeployMgr/ResourceRetrievalRole/DefaultPolicy/Resource"
+   }
+  },
+  "PaymentDeployMgrProcessPaymentRole5D07534E": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": "arn:aws:iam::603141041947:root"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Description": "AgentCore ProcessPayment role for DeployMgr"
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB7Deploy-default/PaymentDeployMgr/ProcessPaymentRole/Resource"
+   }
+  },
+  "PaymentDeployMgrProcessPaymentRoleDefaultPolicy2E764EA5": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "bedrock-agentcore:ProcessPayment",
+       "Effect": "Allow",
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "PaymentDeployMgrProcessPaymentRoleDefaultPolicy2E764EA5",
+    "Roles": [
+     {
+      "Ref": "PaymentDeployMgrProcessPaymentRole5D07534E"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB7Deploy-default/PaymentDeployMgr/ProcessPaymentRole/DefaultPolicy/Resource"
+   }
+  },
+  "PaymentDeployMgr0B727190": {
+   "Type": "AWS::BedrockAgentCore::PaymentManager",
+   "Properties": {
+    "Name": "DeployMgr",
+    "AuthorizerType": "AWS_IAM",
+    "RoleArn": {
+     "Fn::GetAtt": [
+      "PaymentDeployMgrResourceRetrievalRoleD86A7FFA",
+      "Arn"
+     ]
+    }
+   },
+   "DependsOn": [
+    "PaymentDeployMgrResourceRetrievalRoleDefaultPolicy68222A56",
+    "PaymentDeployMgrResourceRetrievalRoleD86A7FFA"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB7Deploy-default/PaymentDeployMgr/Resource"
+   }
+  },
+  "PaymentDeployMgrDeployCdp7AD5C958": {
+   "Type": "AWS::BedrockAgentCore::PaymentConnector",
+   "Properties": {
+    "PaymentManagerId": {
+     "Fn::GetAtt": [
+      "PaymentDeployMgr0B727190",
+      "PaymentManagerId"
+     ]
+    },
+    "ConnectorName": "DeployCdp",
+    "ConnectorType": "CoinbaseCDP",
+    "CredentialProviderConfigurations": [
+     {
+      "CoinbaseCDP": {
+       "CredentialProviderArn": "arn:aws:bedrock-agentcore:us-west-2:603141041947:token-vault/default/paymentcredentialprovider/DeployMgr-DeployCdp-cdp"
+      }
+     }
+    ]
+   },
+   "DependsOn": [
+    "PaymentDeployMgr0B727190"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB7Deploy-default/PaymentDeployMgrDeployCdp/Resource"
+   }
+  },
+  "CDKMetadata": {
+   "Type": "AWS::CDK::Metadata",
+   "Properties": {
+    "Analytics": "v2:deflate64:H4sIAAAAAAAA/+1UwWoCMRD9FnOUmOqKhXrTnnpqqd5EJCZTG3c3WXYmFQn595LVamUPhVJakJ4C7828ecwjk4mQjYZi0JE77Cmd9wqzFmFGUuX8/sU+eqo8RZ6NMtG/rJE7XAUcriQiEIpJejgOxdSrHGgqERasy5bcyFKEZ1fAIjCJ6EvQ0z0bB1bVxipTyWKilPOW2Jh1GT/WpIaJIuNsA0fONKCqTfUJCkxqPXdPrjBqz8aLEJdn8EO8xRJJ9fpgC2PhxCWjX5PfGHZNLf/ZXe+KlumzJ1P8gCf01DB3iWnptGGtZyQJSrCEF4Z/F/4j7z81tsniEEPka9C1U7ncgCXlahApJ2/JlBB5c3NnJDfGbs7XuokS0PlaQYzcOg1iizdvWV8M7sRtZ4vG9OqDhjhqvQOYI2UoBwYAAA=="
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB7Deploy-default/CDKMetadata/Default"
+   }
+  }
+ },
+ "Outputs": {
+  "ApplicationAgentTestAgentRuntimeIdOutput1AE60C77": {
+   "Description": "Runtime ID for agent: TestAgent",
+   "Value": {
+    "Fn::GetAtt": [
+     "ApplicationAgentTestAgentRuntime35C69D48",
+     "AgentRuntimeId"
+    ]
+   },
+   "Export": {
+    "Name": "AgentCore-BB7Deploy-default-TestAgent-RuntimeId"
+   }
+  },
+  "ApplicationAgentTestAgentRuntimeArnOutputC7D71F2E": {
+   "Description": "Runtime ARN for agent: TestAgent",
+   "Value": {
+    "Fn::GetAtt": [
+     "ApplicationAgentTestAgentRuntime35C69D48",
+     "AgentRuntimeArn"
+    ]
+   },
+   "Export": {
+    "Name": "AgentCore-BB7Deploy-default-TestAgent-RuntimeArn"
+   }
+  },
+  "ApplicationAgentTestAgentRoleArnOutput3FF99473": {
+   "Description": "Execution Role ARN for agent: TestAgent",
+   "Value": {
+    "Fn::GetAtt": [
+     "ApplicationAgentTestAgentRuntimeExecutionRole86B9D615",
+     "Arn"
+    ]
+   },
+   "Export": {
+    "Name": "AgentCore-BB7Deploy-default-TestAgent-RoleArn"
+   }
+  },
+  "PaymentDeployMgrDeployCdpConnectorId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "PaymentDeployMgrDeployCdp7AD5C958",
+     "PaymentConnectorId"
+    ]
+   }
+  },
+  "PaymentDeployMgrManagerArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "PaymentDeployMgr0B727190",
+     "PaymentManagerArn"
+    ]
+   }
+  },
+  "PaymentDeployMgrManagerId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "PaymentDeployMgr0B727190",
+     "PaymentManagerId"
+    ]
+   }
+  },
+  "PaymentDeployMgrProcessPaymentRoleArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "PaymentDeployMgrProcessPaymentRole5D07534E",
+     "Arn"
+    ]
+   }
+  },
+  "PaymentDeployMgrResourceRetrievalRoleArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "PaymentDeployMgrResourceRetrievalRoleD86A7FFA",
+     "Arn"
+    ]
+   }
+  },
+  "StackNameOutput": {
+   "Description": "Name of the CloudFormation Stack",
+   "Value": "AgentCore-BB7Deploy-default"
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

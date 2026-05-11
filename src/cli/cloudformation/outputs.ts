@@ -466,6 +466,12 @@ export function buildDeployedState(opts: BuildDeployedStateOptions): DeployedSta
     targetState.resources!.httpGateways = existingHttpGateways;
   }
 
+  // Preserve imperative payment state (not managed by CDK, written by pre-deploy-payments)
+  const existingTargetResources = existingState?.targets?.[targetName]?.resources;
+  if (existingTargetResources?.payments) {
+    targetState.resources!.payments = existingTargetResources.payments;
+  }
+
   return {
     targets: {
       ...existingState?.targets,

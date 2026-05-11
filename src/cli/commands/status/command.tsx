@@ -16,6 +16,7 @@ const VALID_RESOURCE_TYPES = [
   'gateway',
   'evaluator',
   'online-eval',
+  'payment',
   'policy-engine',
   'policy',
   'config-bundle',
@@ -62,7 +63,7 @@ export const registerStatus = (program: Command) => {
     .option('--target <name>', 'Select deployment target')
     .option(
       '--type <type>',
-      'Filter by resource type (agent, runtime-endpoint, memory, credential, gateway, evaluator, online-eval, policy-engine, policy, config-bundle, ab-test)'
+      'Filter by resource type (agent, runtime-endpoint, memory, credential, gateway, evaluator, online-eval, policy-engine, policy, config-bundle, ab-test, payment)'
     )
     .option('--state <state>', 'Filter by deployment state (deployed, local-only, pending-removal)')
     .option('--runtime <name>', 'Filter to a specific runtime')
@@ -77,7 +78,7 @@ export const registerStatus = (program: Command) => {
             Invalid resource type &apos;{cliOptions.type}&apos;. Valid types: {VALID_RESOURCE_TYPES.join(', ')}
           </Text>
         );
-        return;
+        process.exit(1);
       }
 
       // Validate --state
@@ -87,7 +88,7 @@ export const registerStatus = (program: Command) => {
             Invalid state &apos;{cliOptions.state}&apos;. Valid states: {VALID_STATES.join(', ')}
           </Text>
         );
-        return;
+        process.exit(1);
       }
 
       try {
@@ -153,7 +154,7 @@ export const registerStatus = (program: Command) => {
         const policies = filtered.filter(r => r.resourceType === 'policy');
         const configBundles = filtered.filter(r => r.resourceType === 'config-bundle');
         const abTests = filtered.filter(r => r.resourceType === 'ab-test');
-        // TODO: Add http-gateway resource type when diffResourceSet for HTTP gateways is added to action.ts
+        const payments = filtered.filter(r => r.resourceType === 'payment');
 
         render(
           <Box flexDirection="column">
@@ -292,7 +293,14 @@ export const registerStatus = (program: Command) => {
               </Box>
             )}
 
-            {/* TODO: Add HTTP Gateways render section when diffResourceSet is added to action.ts */}
+            {payments.length > 0 && (
+              <Box flexDirection="column" marginTop={1}>
+                <Text bold>Payments</Text>
+                {payments.map(entry => (
+                  <ResourceEntry key={`${entry.resourceType}-${entry.name}`} entry={entry} />
+                ))}
+              </Box>
+            )}
 
             {filtered.length === 0 && <Text dimColor>No resources match the given filters.</Text>}
           </Box>

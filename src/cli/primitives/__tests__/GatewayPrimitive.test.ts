@@ -16,6 +16,7 @@ const defaultProject: AgentCoreProjectSpec = {
   configBundles: [],
   abTests: [],
   httpGateways: [],
+  payments: [],
 };
 
 const { mockConfigExists, mockReadProjectSpec, mockWriteProjectSpec } = vi.hoisted(() => ({

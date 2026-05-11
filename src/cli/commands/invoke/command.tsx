@@ -127,6 +127,9 @@ export const registerInvoke = (program: Command) => {
       [] as string[]
     )
     .option('--bearer-token <token>', 'Bearer token for CUSTOM_JWT auth (bypasses SigV4) [non-interactive]')
+    .option('--payment-instrument-id <id>', 'Payment instrument ID for x402 payments [non-interactive]')
+    .option('--payment-session-id <id>', 'Payment session ID for budget tracking [non-interactive]')
+    .option('--auto-session', 'Auto-create/reuse a payment session for testing [non-interactive]')
     .action(
       async (
         positionalPrompt: string | undefined,
@@ -145,6 +148,9 @@ export const registerInvoke = (program: Command) => {
           timeout?: number;
           header?: string[];
           bearerToken?: string;
+          paymentInstrumentId?: string;
+          paymentSessionId?: string;
+          autoSession?: boolean;
         }
       ) => {
         try {
@@ -182,7 +188,10 @@ export const registerInvoke = (program: Command) => {
             cliOptions.runtime ||
             cliOptions.tool ||
             cliOptions.exec ||
-            cliOptions.bearerToken
+            cliOptions.bearerToken ||
+            cliOptions.paymentInstrumentId ||
+            cliOptions.paymentSessionId ||
+            cliOptions.autoSession
           ) {
             const result = await withCommandRunTelemetry(
               'invoke',
@@ -220,6 +229,9 @@ export const registerInvoke = (program: Command) => {
                   timeout: cliOptions.timeout,
                   headers,
                   bearerToken: cliOptions.bearerToken,
+                  paymentInstrumentId: cliOptions.paymentInstrumentId,
+                  paymentSessionId: cliOptions.paymentSessionId,
+                  autoSession: cliOptions.autoSession,
                 };
 
                 return handleInvokeCLI(options, invokeContext);

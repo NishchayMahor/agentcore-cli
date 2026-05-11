@@ -13,6 +13,7 @@ const ADD_RESOURCES = [
   { id: 'policy', title: 'Policy', description: 'Cedar policies for gateway tools' },
   { id: 'config-bundle', title: 'Configuration Bundle [preview]', description: 'Versioned component configurations' },
   { id: 'ab-test', title: 'AB Test [preview]', description: 'Compare agent configurations with traffic splitting' },
+  { id: 'payment', title: 'Payment', description: 'x402 crypto microtransactions' },
 ] as const;
 
 const ADD_RESOURCE_ITEMS: SelectableItem[] = ADD_RESOURCES.map(r => ({

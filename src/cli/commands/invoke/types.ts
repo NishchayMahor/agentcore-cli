@@ -22,6 +22,12 @@ export interface InvokeOptions {
   headers?: Record<string, string>;
   /** Bearer token for CUSTOM_JWT auth (bypasses SigV4) */
   bearerToken?: string;
+  /** Payment instrument ID for x402 payments */
+  paymentInstrumentId?: string;
+  /** Payment session ID for budget tracking */
+  paymentSessionId?: string;
+  /** Auto-create/reuse a payment session for testing (runs with developer ManagementRole credentials) */
+  autoSession?: boolean;
 }
 
 export type InvokeResult = Result & {

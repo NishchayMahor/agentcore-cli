@@ -42,6 +42,7 @@ import {
 import { setupHttpGateways } from '../../operations/deploy/post-deploy-http-gateways';
 import { enableOnlineEvalConfigs } from '../../operations/deploy/post-deploy-online-evals';
 import { toStackName } from '../import/import-utils';
+import { hasPaymentManagers, setupPaymentResources } from '../../operations/deploy/pre-deploy-payments';
 import type { DeployResult } from './types';
 import { StackSelectionStrategy } from '@aws-cdk/toolkit-lib';
 
@@ -253,6 +254,45 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
       endStep('success');
     }
 
+    // Set up payment resources before CDK synth (needs ARNs in deployed-state for env var injection)
+    // Also run when deployed-state has payments that the spec doesn't, so orphan reconciliation can clean them up
+    let paymentDeployResult: Awaited<ReturnType<typeof setupPaymentResources>> | undefined;
+    const existingDeployedState = await configIO.readDeployedState().catch(() => ({ targets: {} }) as DeployedState);
+    const existingPayments = existingDeployedState?.targets?.[target.name]?.resources?.payments;
+    const hasDeployedPayments = existingPayments && Object.keys(existingPayments).length > 0;
+
+    if (hasPaymentManagers(context.projectSpec) || hasDeployedPayments) {
+      startStep('Creating payment infrastructure...');
+
+      paymentDeployResult = await setupPaymentResources({
+        projectSpec: context.projectSpec,
+        configBaseDir: configIO.getConfigRoot(),
+        region: target.region,
+        accountId: target.account,
+        runtimeCredentials,
+      });
+
+      if (paymentDeployResult.hasErrors) {
+        const errorMsgs = paymentDeployResult.errors.join('; ');
+        endStep('error', errorMsgs);
+        logger.log(`Payment setup errors: ${errorMsgs}`, 'error');
+        logger.finalize(false);
+        return { success: false, error: new Error(`Payment setup failed: ${errorMsgs}`), logPath: logger.getRelativeLogPath() };
+      }
+
+      // Write payment state to deployed-state so CDK can read it at synth time
+      const existingPaymentState = await configIO.readDeployedState().catch(() => ({ targets: {} }) as DeployedState);
+      const paymentTargetState = existingPaymentState.targets?.[target.name] ?? { resources: {} };
+      paymentTargetState.resources ??= {};
+      paymentTargetState.resources.payments = paymentDeployResult.managers;
+      await configIO.writeDeployedState({
+        ...existingPaymentState,
+        targets: { ...existingPaymentState.targets, [target.name]: paymentTargetState },
+      });
+
+      endStep('success');
+    }
+
     // Write credential ARNs to deployed state before CDK synth so the template can read them
     if (Object.keys(deployedCredentials).length > 0) {
       const existingPreSynthState = await configIO.readDeployedState().catch(() => ({ targets: {} }) as DeployedState);
@@ -269,10 +309,10 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
     // Synthesize CloudFormation templates
     startStep('Synthesize CloudFormation');
     const switchableIoHost = options.verbose ? createSwitchableIoHost() : undefined;
-    const synthResult = await synthesizeCdk(
-      context.cdkProject,
-      switchableIoHost ? { ioHost: switchableIoHost.ioHost } : undefined
-    );
+    const synthResult = await synthesizeCdk(context.cdkProject, {
+      ...(switchableIoHost && { ioHost: switchableIoHost.ioHost }),
+      region: target.region,
+    });
     toolkitWrapper = synthResult.toolkitWrapper;
     const stackNames = synthResult.stackNames;
     if (stackNames.length === 0) {
@@ -376,6 +416,21 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
     endStep('success');
 
     if (context.isTeardownDeploy) {
+      // Clean up imperative payment resources BEFORE stack destruction
+      const existingDeployedState = await configIO.readDeployedState().catch(() => undefined);
+      const existingPayments = existingDeployedState?.targets?.[target.name]?.resources?.payments;
+      if (existingPayments && Object.keys(existingPayments).length > 0) {
+        startStep('Clean up payment resources');
+        try {
+          const { cleanupPaymentResources } = await import('../../operations/deploy/pre-deploy-payments');
+          await cleanupPaymentResources({ region: target.region, payments: existingPayments });
+          endStep('success');
+        } catch (cleanupErr) {
+          endStep('error', `Payment cleanup: ${getErrorMessage(cleanupErr)}`);
+          // Continue with teardown -- payment cleanup is best-effort
+        }
+      }
+
       // After deploying the empty spec, destroy the stack entirely
       startStep('Tear down stack');
       const teardown = await performStackTeardown(target.name);

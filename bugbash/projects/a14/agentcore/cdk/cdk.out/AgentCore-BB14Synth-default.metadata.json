@@ -1,0 +1,744 @@
+{
+  "/AgentCore-BB14Synth-default": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    },
+    {
+      "type": "aws:cdk:stack-tags",
+      "data": [
+        {
+          "key": "agentcore:project-name",
+          "value": "BB14Synth"
+        },
+        {
+          "key": "agentcore:target-name",
+          "value": "default"
+        }
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgrSynthConnConnectorId": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PaymentSynthMgrSynthConnConnectorId"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:73:21)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgrManagerArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PaymentSynthMgrManagerArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:78:17)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgrManagerId": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PaymentSynthMgrManagerId"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:81:17)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgrProcessPaymentRoleArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PaymentSynthMgrProcessPaymentRoleArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:84:17)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgrResourceRetrievalRoleArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PaymentSynthMgrResourceRetrievalRoleArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:87:17)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/StackNameOutput": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "StackNameOutput"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:93:9)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...App.synth in aws-cdk-lib...",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:92:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...App.synth in aws-cdk-lib...",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:92:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgr/ResourceRetrievalRole": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "assumedBy": {
+          "principalAccount": "*",
+          "assumeRoleAction": "*"
+        },
+        "description": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachInlinePolicy": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachInlinePolicy": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgr/ProcessPaymentRole": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "assumedBy": {
+          "principalAccount": "*",
+          "assumeRoleAction": "*"
+        },
+        "description": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachInlinePolicy": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachInlinePolicy": [
+          "*"
+        ]
+      }
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgr/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PaymentSynthMgr0E3C1B88"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new AgentCorePaymentManager (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/components/primitives/payment/AgentCorePaymentManager.js:73:28)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:35:33)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgrSynthConn/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PaymentSynthMgrSynthConn4AC56B4C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new AgentCorePaymentConnector (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/components/primitives/payment/AgentCorePaymentConnector.js:23:28)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:60:34)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...App.synth in aws-cdk-lib...",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:92:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/Application/AgentTestAgent/RuntimeIdOutput": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApplicationAgentTestAgentRuntimeIdOutput1AE60C77"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "AgentEnvironment.createOutputs (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentEnvironment.js:83:9)",
+        "new AgentEnvironment (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentEnvironment.js:75:14)",
+        "new AgentCoreApplication (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentCoreApplication.js:108:25)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:19:28)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/Application/AgentTestAgent/RuntimeArnOutput": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApplicationAgentTestAgentRuntimeArnOutputC7D71F2E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "AgentEnvironment.createOutputs (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentEnvironment.js:88:9)",
+        "new AgentEnvironment (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentEnvironment.js:75:14)",
+        "new AgentCoreApplication (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentCoreApplication.js:108:25)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:19:28)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/Application/AgentTestAgent/RoleArnOutput": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApplicationAgentTestAgentRoleArnOutput3FF99473"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "AgentEnvironment.createOutputs (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentEnvironment.js:93:9)",
+        "new AgentEnvironment (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentEnvironment.js:75:14)",
+        "new AgentCoreApplication (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentCoreApplication.js:108:25)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:19:28)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgr/ResourceRetrievalRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PaymentSynthMgrResourceRetrievalRoleECA9EC73"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Role2 in aws-cdk-lib...",
+        "new AgentCorePaymentManager (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/components/primitives/payment/AgentCorePaymentManager.js:29:39)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:35:33)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgr/ResourceRetrievalRole/DefaultPolicy": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachToRole": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachToRole": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgr/ProcessPaymentRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PaymentSynthMgrProcessPaymentRole35A14177"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Role2 in aws-cdk-lib...",
+        "new AgentCorePaymentManager (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/components/primitives/payment/AgentCorePaymentManager.js:48:36)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:35:33)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgr/ProcessPaymentRole/DefaultPolicy": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachToRole": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachToRole": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    }
+  ],
+  "/AgentCore-BB14Synth-default/Application/AgentTestAgent/Runtime/ExecutionRole": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "assumedBy": {
+          "principalAccount": "*",
+          "assumeRoleAction": "*"
+        },
+        "description": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachInlinePolicy": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachInlinePolicy": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    }
+  ],
+  "/AgentCore-BB14Synth-default/Application/AgentTestAgent/Runtime/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApplicationAgentTestAgentRuntime35C69D48"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new AgentCoreRuntime (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/components/primitives/runtime/AgentCoreRuntime.js:187:27)",
+        "new AgentEnvironment (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentEnvironment.js:30:28)",
+        "new AgentCoreApplication (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentCoreApplication.js:108:25)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:19:28)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgr/ResourceRetrievalRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PaymentSynthMgrResourceRetrievalRoleDefaultPolicyBAA43FBB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...WrappedClass.<anonymous> in aws-cdk-lib...",
+        "new AgentCorePaymentManager (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/components/primitives/payment/AgentCorePaymentManager.js:33:31)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:35:33)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/PaymentSynthMgr/ProcessPaymentRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PaymentSynthMgrProcessPaymentRoleDefaultPolicy8CE54DEF"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...WrappedClass.<anonymous> in aws-cdk-lib...",
+        "new AgentCorePaymentManager (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/components/primitives/payment/AgentCorePaymentManager.js:52:28)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:35:33)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/Application/AgentTestAgent/CodeAsset/ZipAsset/AssetBucket": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    }
+  ],
+  "/AgentCore-BB14Synth-default/Application/AgentTestAgent/Runtime/ExecutionRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApplicationAgentTestAgentRuntimeExecutionRole86B9D615"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Role2 in aws-cdk-lib...",
+        "new AgentCoreRuntime (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/components/primitives/runtime/AgentCoreRuntime.js:70:26)",
+        "new AgentEnvironment (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentEnvironment.js:30:28)",
+        "new AgentCoreApplication (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentCoreApplication.js:108:25)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:19:28)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AgentCore-BB14Synth-default/Application/AgentTestAgent/Runtime/ExecutionRole/DefaultPolicy": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachToRole": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachToRole": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    }
+  ],
+  "/AgentCore-BB14Synth-default/Application/AgentTestAgent/Runtime/ExecutionRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApplicationAgentTestAgentRuntimeExecutionRoleDefaultPolicy9BD1C787"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...WrappedClass.<anonymous> in aws-cdk-lib...",
+        "new AgentCoreRuntime (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/components/primitives/runtime/AgentCoreRuntime.js:79:18)",
+        "new AgentEnvironment (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentEnvironment.js:30:28)",
+        "new AgentCoreApplication (/Users/aidandal/workplace/payments_research/agentcore-l3-cdk-constructs/dist/cdk/constructs/l3/AgentCoreApplication.js:108:25)",
+        "new AgentCoreStack (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/lib/cdk-stack.js:19:28)",
+        "main (/Users/aidandal/workplace/payments_research/agentcore-cli/bugbash/projects/a14/agentcore/cdk/dist/bin/cdk.js:79:9)",
+        "...node internals..."
+      ]
+    }
+  ]
+}

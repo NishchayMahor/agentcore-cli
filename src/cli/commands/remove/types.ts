@@ -12,7 +12,9 @@ export type ResourceType =
   | 'policy-engine'
   | 'policy'
   | 'config-bundle'
-  | 'ab-test';
+  | 'ab-test'
+  | 'payment-manager'
+  | 'payment-connector';
 
 export interface RemoveOptions {
   resourceType: ResourceType;

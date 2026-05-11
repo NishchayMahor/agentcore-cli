@@ -85,6 +85,9 @@ export async function setupApiKeyProviders(options: SetupApiKeyProvidersOptions)
 
   // Set up each credential in the project
   for (const credential of projectSpec.credentials) {
+    // Skip payment credentials -- they are handled by pre-deploy-payments.ts
+    if (credential.authorizerType === 'PaymentCredentialProvider') continue;
+
     if (credential.authorizerType === 'ApiKeyCredentialProvider') {
       const result = await setupApiKeyCredentialProvider(client, credential, allCredentials);
       results.push(result);

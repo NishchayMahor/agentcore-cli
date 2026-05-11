@@ -1,0 +1,36 @@
+{
+  "version": "53.0.0",
+  "files": {
+    "d491108cdbed9679fcbe81dca80412159bc8a8262762602e3697dc20e3606ae6": {
+      "displayName": "Application/AgentTestAgent/CodeAsset/ZipAsset",
+      "source": {
+        "path": "asset.d491108cdbed9679fcbe81dca80412159bc8a8262762602e3697dc20e3606ae6.zip",
+        "packaging": "file"
+      },
+      "destinations": {
+        "603141041947-us-west-2-ca836f81": {
+          "bucketName": "cdk-hnb659fds-assets-603141041947-us-west-2",
+          "objectKey": "d491108cdbed9679fcbe81dca80412159bc8a8262762602e3697dc20e3606ae6.zip",
+          "region": "us-west-2",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::603141041947:role/cdk-hnb659fds-file-publishing-role-603141041947-us-west-2"
+        }
+      }
+    },
+    "69d14e3ad3da31ebbf9452bc6bb0de4bec3e7512704d242144151e05ad08c378": {
+      "displayName": "AgentCore-BB7Deploy-default Template",
+      "source": {
+        "path": "AgentCore-BB7Deploy-default.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "603141041947-us-west-2-a95c681d": {
+          "bucketName": "cdk-hnb659fds-assets-603141041947-us-west-2",
+          "objectKey": "69d14e3ad3da31ebbf9452bc6bb0de4bec3e7512704d242144151e05ad08c378.json",
+          "region": "us-west-2",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::603141041947:role/cdk-hnb659fds-file-publishing-role-603141041947-us-west-2"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

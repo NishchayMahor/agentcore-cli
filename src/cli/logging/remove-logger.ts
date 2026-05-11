@@ -19,7 +19,9 @@ export interface RemoveLoggerOptions {
     | 'policy-engine'
     | 'policy'
     | 'config-bundle'
-    | 'ab-test';
+    | 'ab-test'
+    | 'payment-manager'
+    | 'payment-connector';
   /** Name of the resource being removed */
   resourceName: string;
 }

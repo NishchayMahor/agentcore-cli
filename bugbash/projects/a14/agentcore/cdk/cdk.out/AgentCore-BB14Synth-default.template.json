@@ -1,0 +1,429 @@
+{
+ "Description": "AgentCore stack for BB14Synth deployed to default (us-west-2)",
+ "Resources": {
+  "ApplicationAgentTestAgentRuntimeExecutionRole86B9D615": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "bedrock-agentcore.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Description": "AgentCore Runtime execution role"
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB14Synth-default/Application/AgentTestAgent/Runtime/ExecutionRole/Resource"
+   }
+  },
+  "ApplicationAgentTestAgentRuntimeExecutionRoleDefaultPolicy9BD1C787": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:bedrock:*:603141041947:inference-profile/*",
+        "arn:aws:bedrock:*::foundation-model/*"
+       ]
+      },
+      {
+       "Action": [
+        "logs:DescribeLogGroups",
+        "xray:PutTelemetryRecords",
+        "xray:PutTraceSegments"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:DescribeLogStreams",
+        "logs:FilterLogEvents",
+        "logs:GetLogEvents",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": "arn:aws:logs:us-west-2:603141041947:log-group:/aws/bedrock-agentcore/runtimes/*"
+      },
+      {
+       "Action": [
+        "bedrock-agentcore:CreateWorkloadIdentity",
+        "bedrock-agentcore:GetApiKeyCredential",
+        "bedrock-agentcore:GetResourceApiKey",
+        "bedrock-agentcore:GetResourceOauth2Token",
+        "bedrock-agentcore:GetWorkloadAccessTokenForUserId"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:bedrock-agentcore:*:603141041947:apikeycredentialprovider/*",
+        "arn:aws:bedrock-agentcore:*:603141041947:token-vault/*",
+        "arn:aws:bedrock-agentcore:*:603141041947:workload-identity-directory/*"
+       ]
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": "arn:aws:secretsmanager:*:603141041947:secret:bedrock-agentcore-identity!*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "ApplicationAgentTestAgentRuntimeExecutionRoleDefaultPolicy9BD1C787",
+    "Roles": [
+     {
+      "Ref": "ApplicationAgentTestAgentRuntimeExecutionRole86B9D615"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB14Synth-default/Application/AgentTestAgent/Runtime/ExecutionRole/DefaultPolicy/Resource"
+   }
+  },
+  "ApplicationAgentTestAgentRuntime35C69D48": {
+   "Type": "AWS::BedrockAgentCore::Runtime",
+   "Properties": {
+    "AgentRuntimeArtifact": {
+     "CodeConfiguration": {
+      "Code": {
+       "S3": {
+        "Bucket": "cdk-hnb659fds-assets-603141041947-us-west-2",
+        "Prefix": "72d72fadb57b4d598863eb572d94eeebcd7574ac868290be98f0b2a9a60fd583.zip"
+       }
+      },
+      "EntryPoint": [
+       "opentelemetry-instrument",
+       "main.py"
+      ],
+      "Runtime": "PYTHON_3_12"
+     }
+    },
+    "AgentRuntimeName": "BB14Synth_TestAgent",
+    "Description": "AgentCore Runtime: BB14Synth_TestAgent",
+    "EnvironmentVariables": {
+     "CREDENTIAL_SYNTH_CRED_NAME": "synth-cred",
+     "AGENTCORE_PAYMENT_SYNTHMGR_MANAGER_ARN": {
+      "Fn::GetAtt": [
+       "PaymentSynthMgr0E3C1B88",
+       "PaymentManagerArn"
+      ]
+     },
+     "AGENTCORE_PAYMENT_SYNTHMGR_PROCESS_PAYMENT_ROLE_ARN": {
+      "Fn::GetAtt": [
+       "PaymentSynthMgrProcessPaymentRole35A14177",
+       "Arn"
+      ]
+     },
+     "AGENTCORE_PAYMENT_SYNTHMGR_AUTO_PAYMENT": "true",
+     "AGENTCORE_PAYMENT_SYNTHMGR_TOOL_ALLOWLIST": "web_search",
+     "AGENTCORE_PAYMENT_SYNTHMGR_NETWORK_PREFERENCES": "eip155:84532",
+     "AGENTCORE_PAYMENT_SYNTHMGR_CONNECTOR_ID": {
+      "Fn::GetAtt": [
+       "PaymentSynthMgrSynthConn4AC56B4C",
+       "PaymentConnectorId"
+      ]
+     }
+    },
+    "NetworkConfiguration": {
+     "NetworkMode": "PUBLIC"
+    },
+    "RoleArn": {
+     "Fn::GetAtt": [
+      "ApplicationAgentTestAgentRuntimeExecutionRole86B9D615",
+      "Arn"
+     ]
+    }
+   },
+   "DependsOn": [
+    "ApplicationAgentTestAgentRuntimeExecutionRoleDefaultPolicy9BD1C787",
+    "ApplicationAgentTestAgentRuntimeExecutionRole86B9D615"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB14Synth-default/Application/AgentTestAgent/Runtime/Resource"
+   }
+  },
+  "PaymentSynthMgrResourceRetrievalRoleECA9EC73": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "bedrock-agentcore.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Description": "AgentCore payment resource retrieval role for SynthMgr"
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB14Synth-default/PaymentSynthMgr/ResourceRetrievalRole/Resource"
+   }
+  },
+  "PaymentSynthMgrResourceRetrievalRoleDefaultPolicyBAA43FBB": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "bedrock-agentcore:GetWorkloadIdentity",
+        "bedrock-agentcore:RetrieveToken",
+        "sts:SetContext"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": "arn:aws:secretsmanager:us-west-2:603141041947:secret:*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "PaymentSynthMgrResourceRetrievalRoleDefaultPolicyBAA43FBB",
+    "Roles": [
+     {
+      "Ref": "PaymentSynthMgrResourceRetrievalRoleECA9EC73"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB14Synth-default/PaymentSynthMgr/ResourceRetrievalRole/DefaultPolicy/Resource"
+   }
+  },
+  "PaymentSynthMgrProcessPaymentRole35A14177": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": "arn:aws:iam::603141041947:root"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Description": "AgentCore ProcessPayment role for SynthMgr"
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB14Synth-default/PaymentSynthMgr/ProcessPaymentRole/Resource"
+   }
+  },
+  "PaymentSynthMgrProcessPaymentRoleDefaultPolicy8CE54DEF": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "bedrock-agentcore:ProcessPayment",
+       "Effect": "Allow",
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "PaymentSynthMgrProcessPaymentRoleDefaultPolicy8CE54DEF",
+    "Roles": [
+     {
+      "Ref": "PaymentSynthMgrProcessPaymentRole35A14177"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB14Synth-default/PaymentSynthMgr/ProcessPaymentRole/DefaultPolicy/Resource"
+   }
+  },
+  "PaymentSynthMgr0E3C1B88": {
+   "Type": "AWS::BedrockAgentCore::PaymentManager",
+   "Properties": {
+    "Name": "SynthMgr",
+    "AuthorizerType": "AWS_IAM",
+    "RoleArn": {
+     "Fn::GetAtt": [
+      "PaymentSynthMgrResourceRetrievalRoleECA9EC73",
+      "Arn"
+     ]
+    }
+   },
+   "DependsOn": [
+    "PaymentSynthMgrResourceRetrievalRoleDefaultPolicyBAA43FBB",
+    "PaymentSynthMgrResourceRetrievalRoleECA9EC73"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB14Synth-default/PaymentSynthMgr/Resource"
+   }
+  },
+  "PaymentSynthMgrSynthConn4AC56B4C": {
+   "Type": "AWS::BedrockAgentCore::PaymentConnector",
+   "Properties": {
+    "PaymentManagerId": {
+     "Fn::GetAtt": [
+      "PaymentSynthMgr0E3C1B88",
+      "PaymentManagerId"
+     ]
+    },
+    "ConnectorName": "SynthConn",
+    "ConnectorType": "CoinbaseCDP",
+    "CredentialProviderConfigurations": [
+     {
+      "CoinbaseCDP": {
+       "CredentialProviderArn": "arn:aws:bedrock-agentcore:us-west-2:603141041947:credential-provider/fake-for-synth"
+      }
+     }
+    ]
+   },
+   "DependsOn": [
+    "PaymentSynthMgr0E3C1B88"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB14Synth-default/PaymentSynthMgrSynthConn/Resource"
+   }
+  },
+  "CDKMetadata": {
+   "Type": "AWS::CDK::Metadata",
+   "Properties": {
+    "Analytics": "v2:deflate64:H4sIAAAAAAAA/+1UwWoCMRD9FnOUmOqKhXrTnnpqqd5EJCZTG3c3WXYmFQn595LVamUPhVJakJ4C7828ecwjk4mQjYZi0JE77Cmd9wqzFmFGUuX8/sU+eqo8RZ6NMtG/rJE7XAUcriQiEIpJejgOxdSrHGgqERasy5bcyFKEZ1fAIjCJ6EvQ0z0bB1bVxipTyWKilPOW2Jh1GT/WpIaJIuNsA0fONKCqTfUJCkxqPXdPrjBqz8aLEJdn8EO8xRJJ9fpgC2PhxCWjX5PfGHZNLf/ZXe+KlumzJ1P8gCf01DB3iWnptGGtZyQJSrCEF4Z/F/4j7z81tsniEEPka9C1U7ncgCXlahApJ2/JlBB5c3NnJDfGbs7XuokS0PlaQYzcOg1iizdvWV8M7sRtZ4vG9OqDhjhqvQOYI2UoBwYAAA=="
+   },
+   "Metadata": {
+    "aws:cdk:path": "AgentCore-BB14Synth-default/CDKMetadata/Default"
+   }
+  }
+ },
+ "Outputs": {
+  "ApplicationAgentTestAgentRuntimeIdOutput1AE60C77": {
+   "Description": "Runtime ID for agent: TestAgent",
+   "Value": {
+    "Fn::GetAtt": [
+     "ApplicationAgentTestAgentRuntime35C69D48",
+     "AgentRuntimeId"
+    ]
+   },
+   "Export": {
+    "Name": "AgentCore-BB14Synth-default-TestAgent-RuntimeId"
+   }
+  },
+  "ApplicationAgentTestAgentRuntimeArnOutputC7D71F2E": {
+   "Description": "Runtime ARN for agent: TestAgent",
+   "Value": {
+    "Fn::GetAtt": [
+     "ApplicationAgentTestAgentRuntime35C69D48",
+     "AgentRuntimeArn"
+    ]
+   },
+   "Export": {
+    "Name": "AgentCore-BB14Synth-default-TestAgent-RuntimeArn"
+   }
+  },
+  "ApplicationAgentTestAgentRoleArnOutput3FF99473": {
+   "Description": "Execution Role ARN for agent: TestAgent",
+   "Value": {
+    "Fn::GetAtt": [
+     "ApplicationAgentTestAgentRuntimeExecutionRole86B9D615",
+     "Arn"
+    ]
+   },
+   "Export": {
+    "Name": "AgentCore-BB14Synth-default-TestAgent-RoleArn"
+   }
+  },
+  "PaymentSynthMgrSynthConnConnectorId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "PaymentSynthMgrSynthConn4AC56B4C",
+     "PaymentConnectorId"
+    ]
+   }
+  },
+  "PaymentSynthMgrManagerArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "PaymentSynthMgr0E3C1B88",
+     "PaymentManagerArn"
+    ]
+   }
+  },
+  "PaymentSynthMgrManagerId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "PaymentSynthMgr0E3C1B88",
+     "PaymentManagerId"
+    ]
+   }
+  },
+  "PaymentSynthMgrProcessPaymentRoleArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "PaymentSynthMgrProcessPaymentRole35A14177",
+     "Arn"
+    ]
+   }
+  },
+  "PaymentSynthMgrResourceRetrievalRoleArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "PaymentSynthMgrResourceRetrievalRoleECA9EC73",
+     "Arn"
+    ]
+   }
+  },
+  "StackNameOutput": {
+   "Description": "Name of the CloudFormation Stack",
+   "Value": "AgentCore-BB14Synth-default"
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

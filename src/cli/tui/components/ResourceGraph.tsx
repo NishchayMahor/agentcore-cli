@@ -23,6 +23,7 @@ const ICONS = {
   'config-bundle': '⬡',
   'ab-test': '⚗',
   'runtime-endpoint': '◉',
+  payment: '₿',
 } as const;
 
 interface ResourceGraphProps {

@@ -10,6 +10,7 @@ const REMOVE_RESOURCES = [
   { id: 'online-eval', title: 'Online Eval Config', description: 'Remove an online eval config' },
   { id: 'policy-engine', title: 'Policy Engine', description: 'Remove a policy engine' },
   { id: 'policy', title: 'Policy', description: 'Remove a policy from a policy engine' },
+  { id: 'payment', title: 'Payment', description: 'Remove a payment manager' },
   { id: 'gateway', title: 'Gateway', description: 'Remove a gateway' },
   { id: 'gateway-target', title: 'Gateway Target', description: 'Remove a gateway target' },
   { id: 'config-bundle', title: 'Configuration Bundle [preview]', description: 'Remove a configuration bundle' },
@@ -47,6 +48,8 @@ interface RemoveScreenProps {
   abTestCount: number;
   /** Number of runtime endpoints available for removal */
   runtimeEndpointCount: number;
+  /** Number of payment managers available for removal */
+  paymentCount: number;
 }
 
 export function RemoveScreen({
@@ -64,6 +67,7 @@ export function RemoveScreen({
   configBundleCount,
   abTestCount,
   runtimeEndpointCount,
+  paymentCount,
 }: RemoveScreenProps) {
   const items: SelectableItem[] = useMemo(() => {
     return REMOVE_RESOURCES.map(r => {
@@ -143,6 +147,12 @@ export function RemoveScreen({
             description = 'No runtime endpoints to remove';
           }
           break;
+        case 'payment':
+          if (paymentCount === 0) {
+            disabled = true;
+            description = 'No payment managers to remove';
+          }
+          break;
         case 'all':
           // 'all' is always available
           break;
@@ -163,6 +173,7 @@ export function RemoveScreen({
     configBundleCount,
     abTestCount,
     runtimeEndpointCount,
+    paymentCount,
   ]);
 
   const isDisabled = (item: SelectableItem) => item.disabled ?? false;

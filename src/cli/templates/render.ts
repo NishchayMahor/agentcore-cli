@@ -2,6 +2,8 @@ import Handlebars from 'handlebars';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 
+const BINARY_EXTENSIONS = new Set(['.whl', '.tgz', '.gz', '.zip', '.tar', '.png', '.jpg', '.ico', '.pyc']);
+
 // Register custom Handlebars helpers
 Handlebars.registerHelper('eq', (a: unknown, b: unknown) => a === b);
 Handlebars.registerHelper('includes', (array: unknown[], value: unknown) => {
@@ -65,11 +67,16 @@ export async function copyAndRenderDir<T extends object>(
     if (entry.isDirectory()) {
       await copyAndRenderDir(srcPath, destPath, data);
     } else {
-      const content = await fs.readFile(srcPath, 'utf-8');
-      const template = Handlebars.compile(content);
-      const rendered = template(data);
       await fs.mkdir(path.dirname(destPath), { recursive: true });
-      await fs.writeFile(destPath, rendered, 'utf-8');
+      const ext = path.extname(entry.name).toLowerCase();
+      if (BINARY_EXTENSIONS.has(ext)) {
+        await fs.copyFile(srcPath, destPath);
+      } else {
+        const content = await fs.readFile(srcPath, 'utf-8');
+        const template = Handlebars.compile(content);
+        const rendered = template(data);
+        await fs.writeFile(destPath, rendered, 'utf-8');
+      }
     }
   }
 }

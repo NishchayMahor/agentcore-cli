@@ -41,6 +41,23 @@ export {
   type DestroyTargetOptions,
 } from './teardown';
 
+// Pre-deploy payment setup
+export { setupPaymentResources, hasPaymentManagers, type SetupPaymentResourcesOptions } from './pre-deploy-payments';
+
+export type { PaymentDeployResult, PaymentManagerResult } from './payment-types';
+
+export {
+  ensureProcessPaymentRole,
+  ensureResourceRetrievalRole,
+  addPaymentDenyToExecutionRole,
+  deletePaymentRoles,
+  type EnsureRoleResult,
+  type EnsureProcessPaymentRoleOptions,
+  type EnsureResourceRetrievalRoleOptions,
+  type AddPaymentDenyOptions,
+  type DeletePaymentRolesOptions,
+} from './payment-iam';
+
 // Post-deploy observability setup
 export { setupTransactionSearch } from './post-deploy-observability';
 

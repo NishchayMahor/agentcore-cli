@@ -1,6 +1,10 @@
-import { ConfigIO, serializeResult, toError } from '../../../lib';
+import { ConfigIO, removeEnvVars, serializeResult, toError } from '../../../lib';
 import { getErrorMessage } from '../../errors';
 import { runCliCommand } from '../../telemetry/cli-command-run.js';
+import {
+  computePaymentCredentialEnvVarNames,
+  computeStripePrivyCredentialEnvVarNames,
+} from '../../primitives/credential-utils';
 import { COMMAND_DESCRIPTIONS } from '../../tui/copy';
 import { requireProject, requireTTY } from '../../tui/guards';
 import { RemoveAllScreen, RemoveFlow } from '../../tui/screens/remove';
@@ -23,6 +27,25 @@ async function handleRemoveAll(_options: RemoveAllOptions): Promise<RemoveResult
       // Use default if can't read
     }
 
+    // Clean up payment credential env vars from .env.local before resetting
+    try {
+      const current = await configIO.readProjectSpec();
+      for (const payment of current.payments ?? []) {
+        for (const connector of payment.connectors) {
+          const provider = connector.provider ?? 'CoinbaseCDP';
+          if (provider === 'StripePrivy') {
+            const vars = computeStripePrivyCredentialEnvVarNames(connector.credentialName);
+            await removeEnvVars([vars.appId, vars.appSecret, vars.authorizationPrivateKey, vars.authorizationId]);
+          } else {
+            const vars = computePaymentCredentialEnvVarNames(connector.credentialName);
+            await removeEnvVars([vars.apiKeyId, vars.apiKeySecret, vars.walletSecret]);
+          }
+        }
+      }
+    } catch {
+      // Best-effort: continue with reset even if env cleanup fails
+    }
+
     // Reset agentcore.json (keep project name, clear all resources including gateways)
     await configIO.writeProjectSpec({
       name: projectName,
@@ -38,6 +61,7 @@ async function handleRemoveAll(_options: RemoveAllOptions): Promise<RemoveResult
       configBundles: [],
       abTests: [],
       httpGateways: [],
+      payments: [],
     });
 
     // Preserve aws-targets.json and deployed-state.json so that

@@ -69,10 +69,25 @@ async function main() {
       | Record<string, { credentialProviderArn: string; clientSecretArn?: string }>
       | undefined;
 
+    const paymentState = targetResources?.payments as
+      | Record<
+          string,
+          {
+            managerArn: string;
+            processPaymentRoleArn: string;
+            connectors: Record<string, { connectorId: string; credentialProviderArn: string; credentialProviderName?: string }>;
+            autoPayment?: boolean;
+            paymentToolAllowlist?: string[];
+            networkPreferences?: string[];
+          }
+        >
+      | undefined;
+
     new AgentCoreStack(app, stackName, {
       spec,
       mcpSpec,
       credentials,
+      paymentState,
       env,
       description: `AgentCore stack for ${spec.name} deployed to ${target.name} (${target.region})`,
       tags: {
