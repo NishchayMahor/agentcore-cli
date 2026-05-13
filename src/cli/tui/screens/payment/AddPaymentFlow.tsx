@@ -49,6 +49,10 @@ export function AddPaymentFlow({ isInteractive = true, onExit, onBack, onDev, on
     { isActive: flow.name === 'confirm' }
   );
 
+  useEffect(() => {
+    if (flow.name !== 'confirm') confirmHandlerRef.current = null;
+  }, [flow]);
+
   // Load existing managers from disk on mount — always show selection screen
   useEffect(() => {
     let cancelled = false;
@@ -198,7 +202,11 @@ export function AddPaymentFlow({ isInteractive = true, onExit, onBack, onDev, on
   // After manager config collected, ask about connector
   if (flow.name === 'connector-prompt') {
     const connectorChoiceItems = [
-      { id: 'add-connector', title: 'Add a payment connector', description: 'Link CoinbaseCDP or StripePrivy credentials' },
+      {
+        id: 'add-connector',
+        title: 'Add a payment connector',
+        description: 'Link CoinbaseCDP or StripePrivy credentials',
+      },
       { id: 'skip', title: 'Skip for now' },
     ];
     return (
@@ -255,15 +263,55 @@ export function AddPaymentFlow({ isInteractive = true, onExit, onBack, onDev, on
           { label: 'Provider', value: flow.connectorConfig.provider },
           ...(flow.connectorConfig.provider === 'StripePrivy'
             ? [
-                { label: 'App ID', value: flow.connectorConfig.appId.length > 8 ? '****' + flow.connectorConfig.appId.slice(-4) : '••••••••' },
-                { label: 'App Secret', value: flow.connectorConfig.appSecret.length > 8 ? '****' + flow.connectorConfig.appSecret.slice(-4) : '••••••••' },
-                { label: 'Auth Key', value: flow.connectorConfig.authorizationPrivateKey.length > 8 ? '****' + flow.connectorConfig.authorizationPrivateKey.slice(-4) : '••••••••' },
-                { label: 'Auth ID', value: flow.connectorConfig.authorizationId.length > 8 ? '****' + flow.connectorConfig.authorizationId.slice(-4) : '••••••••' },
+                {
+                  label: 'App ID',
+                  value:
+                    flow.connectorConfig.appId.length > 8 ? '****' + flow.connectorConfig.appId.slice(-4) : '••••••••',
+                },
+                {
+                  label: 'App Secret',
+                  value:
+                    flow.connectorConfig.appSecret.length > 8
+                      ? '****' + flow.connectorConfig.appSecret.slice(-4)
+                      : '••••••••',
+                },
+                {
+                  label: 'Auth Key',
+                  value:
+                    flow.connectorConfig.authorizationPrivateKey.length > 8
+                      ? '****' + flow.connectorConfig.authorizationPrivateKey.slice(-4)
+                      : '••••••••',
+                },
+                {
+                  label: 'Auth ID',
+                  value:
+                    flow.connectorConfig.authorizationId.length > 8
+                      ? '****' + flow.connectorConfig.authorizationId.slice(-4)
+                      : '••••••••',
+                },
               ]
             : [
-                { label: 'API Key ID', value: flow.connectorConfig.apiKeyId.length > 8 ? '****' + flow.connectorConfig.apiKeyId.slice(-4) : '••••••••' },
-                { label: 'API Key Secret', value: flow.connectorConfig.apiKeySecret.length > 8 ? '****' + flow.connectorConfig.apiKeySecret.slice(-4) : '••••••••' },
-                { label: 'Wallet Secret', value: flow.connectorConfig.walletSecret.length > 8 ? '****' + flow.connectorConfig.walletSecret.slice(-4) : '••••••••' },
+                {
+                  label: 'API Key ID',
+                  value:
+                    flow.connectorConfig.apiKeyId.length > 8
+                      ? '****' + flow.connectorConfig.apiKeyId.slice(-4)
+                      : '••••••••',
+                },
+                {
+                  label: 'API Key Secret',
+                  value:
+                    flow.connectorConfig.apiKeySecret.length > 8
+                      ? '****' + flow.connectorConfig.apiKeySecret.slice(-4)
+                      : '••••••••',
+                },
+                {
+                  label: 'Wallet Secret',
+                  value:
+                    flow.connectorConfig.walletSecret.length > 8
+                      ? '****' + flow.connectorConfig.walletSecret.slice(-4)
+                      : '••••••••',
+                },
               ]),
         ]
       : [];
@@ -277,7 +325,10 @@ export function AddPaymentFlow({ isInteractive = true, onExit, onBack, onDev, on
     const handleConfirmSubmit = async () => {
       const mgrConfig = flow.managerConfig;
       const parseList = (val: string): string[] | undefined => {
-        const items = val.split(',').map(s => s.trim()).filter(Boolean);
+        const items = val
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean);
         return items.length > 0 ? items : undefined;
       };
 
@@ -307,10 +358,28 @@ export function AddPaymentFlow({ isInteractive = true, onExit, onBack, onDev, on
       // Create connector if provided
       if (flow.connectorConfig) {
         const connConfig = flow.connectorConfig;
-        const baseOptions = { manager: mgrConfig.managerName, name: connConfig.connectorName, provider: connConfig.provider } as const;
-        const connectorOptions = connConfig.provider === 'StripePrivy'
-          ? { ...baseOptions, provider: 'StripePrivy' as const, appId: connConfig.appId, appSecret: connConfig.appSecret, authorizationPrivateKey: connConfig.authorizationPrivateKey, authorizationId: connConfig.authorizationId }
-          : { ...baseOptions, provider: 'CoinbaseCDP' as const, apiKeyId: connConfig.apiKeyId, apiKeySecret: connConfig.apiKeySecret, walletSecret: connConfig.walletSecret };
+        const baseOptions = {
+          manager: mgrConfig.managerName,
+          name: connConfig.connectorName,
+          provider: connConfig.provider,
+        } as const;
+        const connectorOptions =
+          connConfig.provider === 'StripePrivy'
+            ? {
+                ...baseOptions,
+                provider: 'StripePrivy' as const,
+                appId: connConfig.appId,
+                appSecret: connConfig.appSecret,
+                authorizationPrivateKey: connConfig.authorizationPrivateKey,
+                authorizationId: connConfig.authorizationId,
+              }
+            : {
+                ...baseOptions,
+                provider: 'CoinbaseCDP' as const,
+                apiKeyId: connConfig.apiKeyId,
+                apiKeySecret: connConfig.apiKeySecret,
+                walletSecret: connConfig.walletSecret,
+              };
 
         const connResult = await createConnector(connectorOptions);
         if (!connResult.ok) {
@@ -330,6 +399,7 @@ export function AddPaymentFlow({ isInteractive = true, onExit, onBack, onDev, on
       setFlow({ name: 'success', message: msg });
     };
 
+    // eslint-disable-next-line react-hooks/refs -- intentional: handler must close over current flow state
     confirmHandlerRef.current = () => void handleConfirmSubmit();
 
     return (
@@ -353,7 +423,7 @@ export function AddPaymentFlow({ isInteractive = true, onExit, onBack, onDev, on
         existingConnectorNames={existingConnectorNames}
         preSelectedManager={flow.preSelectedManager}
         onComplete={handleConnectorComplete}
-        onManagerSelected={(name) => {
+        onManagerSelected={name => {
           setConnectorManagerName(name);
           void refreshConnectorNames(name);
         }}
