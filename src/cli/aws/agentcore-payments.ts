@@ -5,6 +5,7 @@
  * because the Payment APIs are not yet in the SDK client.
  */
 import { getCredentialProvider } from './account';
+import { serviceEndpoint } from './partition';
 import { Sha256 } from '@aws-crypto/sha256-js';
 import { defaultProvider } from '@aws-sdk/credential-provider-node';
 import { HttpRequest } from '@smithy/protocol-http';
@@ -184,7 +185,7 @@ function getControlPlaneEndpoint(region: string): string {
   const stage = process.env.AGENTCORE_STAGE?.toLowerCase();
   if (stage === 'beta') return `https://beta.${region}.elcapcp.genesis-primitives.aws.dev`;
   if (stage === 'gamma') return `https://gamma.${region}.elcapcp.genesis-primitives.aws.dev`;
-  return `https://bedrock-agentcore-control.${region}.amazonaws.com`;
+  return `https://${serviceEndpoint('bedrock-agentcore-control', region)}`;
 }
 
 async function signedRequest(options: {
@@ -236,7 +237,9 @@ async function signedRequest(options: {
     });
   } catch (err) {
     if (err instanceof Error && err.name === 'TimeoutError') {
-      throw new Error(`Payment API request timed out (>8s) for ${method} ${path}. Check network connectivity and region.`);
+      throw new Error(
+        `Payment API request timed out (>8s) for ${method} ${path}. Check network connectivity and region.`
+      );
     }
     throw err;
   }
@@ -253,10 +256,12 @@ async function signedRequest(options: {
 
     const error = new Error(`Payment API error (${response.status}): ${sanitized}`) as Error & { code?: string };
     try {
-      const parsed = JSON.parse(errorBody);
-      if (parsed.code) error.code = parsed.code;
-      else if (parsed.__type) error.code = parsed.__type;
-    } catch { /* ignore parse failures */ }
+      const parsed = JSON.parse(errorBody) as Record<string, unknown>;
+      const code = parsed.code ?? parsed.__type;
+      if (typeof code === 'string') error.code = code;
+    } catch {
+      /* ignore parse failures */
+    }
     throw error;
   }
 
@@ -555,7 +560,7 @@ function getDataPlaneEndpoint(region: string): string {
   const stage = process.env.AGENTCORE_STAGE?.toLowerCase();
   if (stage === 'beta') return `https://beta.${region}.elcapdp.genesis-primitives.aws.dev`;
   if (stage === 'gamma') return `https://gamma.${region}.elcapdp.genesis-primitives.aws.dev`;
-  return `https://bedrock-agentcore.${region}.amazonaws.com`;
+  return `https://${serviceEndpoint('bedrock-agentcore', region)}`;
 }
 
 async function signedDataPlaneRequest(options: {
@@ -609,7 +614,9 @@ async function signedDataPlaneRequest(options: {
     });
   } catch (err) {
     if (err instanceof Error && err.name === 'TimeoutError') {
-      throw new Error(`Payment data plane API request timed out (>8s) for ${method} ${path}. Check network connectivity and region.`);
+      throw new Error(
+        `Payment data plane API request timed out (>8s) for ${method} ${path}. Check network connectivity and region.`
+      );
     }
     throw err;
   }
@@ -622,12 +629,16 @@ async function signedDataPlaneRequest(options: {
         '$1:"[REDACTED]"'
       )
       .slice(0, 500);
-    const error = new Error(`Payment data plane API error (${response.status}): ${sanitized}`) as Error & { code?: string };
+    const error = new Error(`Payment data plane API error (${response.status}): ${sanitized}`) as Error & {
+      code?: string;
+    };
     try {
-      const parsed = JSON.parse(errorBody);
-      if (parsed.code) error.code = parsed.code;
-      else if (parsed.__type) error.code = parsed.__type;
-    } catch { /* ignore parse failures */ }
+      const parsed = JSON.parse(errorBody) as Record<string, unknown>;
+      const code = parsed.code ?? parsed.__type;
+      if (typeof code === 'string') error.code = code;
+    } catch {
+      /* ignore parse failures */
+    }
     throw error;
   }
 

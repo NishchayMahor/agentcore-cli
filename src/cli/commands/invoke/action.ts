@@ -187,20 +187,26 @@ export async function handleInvoke(context: InvokeContext, options: InvokeOption
       const sessionId = await getOrCreatePaymentSession({
         region: targetConfig.region,
         managerArn: firstManager.managerArn,
-        userId: options.userId || DEFAULT_RUNTIME_USER_ID,
+        userId: options.userId ?? DEFAULT_RUNTIME_USER_ID,
         defaultSpendLimit: paymentSpec?.defaultSpendLimit,
       });
       options = { ...options, paymentSessionId: sessionId };
     } catch (err) {
       return {
         success: false,
-        error: new Error(`--auto-session failed to create payment session: ${err instanceof Error ? err.message : String(err)}`),
+        error: new Error(
+          `--auto-session failed to create payment session: ${err instanceof Error ? err.message : String(err)}`
+        ),
       };
     }
   }
 
   // Payment flags are only supported for HTTP protocol
-  if ((options.paymentInstrumentId || options.paymentSessionId) && agentSpec.protocol && agentSpec.protocol !== 'HTTP') {
+  if (
+    (options.paymentInstrumentId || options.paymentSessionId) &&
+    agentSpec.protocol &&
+    agentSpec.protocol !== 'HTTP'
+  ) {
     return {
       success: false,
       error: new Error(
