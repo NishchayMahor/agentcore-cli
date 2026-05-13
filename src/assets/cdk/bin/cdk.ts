@@ -30,15 +30,11 @@ async function main() {
 
   // Extract MCP configuration from project spec.
   // Gateway fields are stored in agentcore.json but may not yet be on the
-  // AgentCoreProjectSpec type from @aws/agentcore-cdk, so we read them
-  // dynamically and cast the resulting object.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const specAny = spec as any;
-  const mcpSpec = specAny.agentCoreGateways?.length
+  const mcpSpec = spec.agentCoreGateways?.length
     ? {
-        agentCoreGateways: specAny.agentCoreGateways,
-        mcpRuntimeTools: specAny.mcpRuntimeTools,
-        unassignedTargets: specAny.unassignedTargets,
+        agentCoreGateways: spec.agentCoreGateways,
+        mcpRuntimeTools: spec.mcpRuntimeTools,
+        unassignedTargets: spec.unassignedTargets,
       }
     : undefined;
 
@@ -72,26 +68,12 @@ async function main() {
     // Payment credential provider ARNs live in the same credentials map as identity credentials
     const paymentCredentials = credentials;
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const payments = (spec as any).payments as
-      | Array<{
-          name: string;
-          description?: string;
-          authorizerType: 'AWS_IAM' | 'CUSTOM_JWT';
-          authorizerConfiguration?: { customJWTAuthorizer: unknown };
-          autoPayment?: boolean;
-          paymentToolAllowlist?: string[];
-          networkPreferences?: string[];
-          connectors: Array<{ name: string; provider: 'CoinbaseCDP' | 'StripePrivy'; credentialName: string }>;
-        }>
-      | undefined;
-
-    const paymentSpec = payments?.length
-      ? payments.map(p => ({
+    const paymentSpec = spec.payments?.length
+      ? spec.payments.map(p => ({
           name: p.name,
           description: p.description,
           authorizerType: p.authorizerType,
-          authorizerConfiguration: p.authorizerConfiguration as any,
+          authorizerConfiguration: p.authorizerConfiguration,
           autoPayment: p.autoPayment,
           paymentToolAllowlist: p.paymentToolAllowlist,
           networkPreferences: p.networkPreferences,

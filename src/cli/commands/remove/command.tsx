@@ -46,7 +46,6 @@ async function handleRemoveAll(_options: RemoveAllOptions): Promise<RemoveResult
       // Best-effort: continue with reset even if env cleanup fails
     }
 
-    /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument */
     // Reset agentcore.json (keep project name + tags, clear all resources)
     await configIO.writeProjectSpec({
       $schema: 'https://schema.agentcore.aws.dev/v1/agentcore.json',
@@ -68,8 +67,7 @@ async function handleRemoveAll(_options: RemoveAllOptions): Promise<RemoveResult
       abTests: [],
       httpGateways: [],
       payments: [],
-    } as any);
-    /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument */
+    });
 
     // Preserve aws-targets.json and deployed-state.json so that
     // a subsequent `agentcore deploy` can tear down existing stacks.
