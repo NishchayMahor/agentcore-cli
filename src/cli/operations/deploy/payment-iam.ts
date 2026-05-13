@@ -6,6 +6,7 @@
  * on the execution role to prevent agents from calling ProcessPayment directly.
  */
 import { getCredentialProvider } from '../../aws';
+import { arnPrefix } from '../../aws/partition';
 import {
   CreateRoleCommand,
   DeleteRoleCommand,
@@ -42,7 +43,6 @@ export interface EnsureResourceRetrievalRoleOptions {
 export interface AddPaymentDenyOptions {
   region: string;
   executionRoleArn: string;
-  managerArn: string;
 }
 
 export interface DeletePaymentRolesOptions {
@@ -59,6 +59,7 @@ export interface DeletePaymentRolesOptions {
 const PROCESS_PAYMENT_ROLE_SUFFIX = '_PaymentProcessRole';
 const RESOURCE_RETRIEVAL_ROLE_SUFFIX = '_PaymentRetrievalRole';
 const PAYMENT_DENY_POLICY_NAME = 'AgentCorePaymentDenyProcessPayment';
+const IAM_ROLE_NAME_MAX_LENGTH = 64;
 
 // ============================================================================
 // Helpers
@@ -66,17 +67,24 @@ const PAYMENT_DENY_POLICY_NAME = 'AgentCorePaymentDenyProcessPayment';
 
 function createIamClient(): IAMClient {
   return new IAMClient({
-    region: 'us-east-1', // IAM is global, always use us-east-1
+    region: 'us-east-1',
     credentials: getCredentialProvider(),
   });
 }
 
 function processPaymentRoleName(projectName: string): string {
-  return `${projectName}${PROCESS_PAYMENT_ROLE_SUFFIX}`;
+  const maxBase = IAM_ROLE_NAME_MAX_LENGTH - PROCESS_PAYMENT_ROLE_SUFFIX.length;
+  return `${projectName.slice(0, maxBase)}${PROCESS_PAYMENT_ROLE_SUFFIX}`;
 }
 
 function resourceRetrievalRoleName(projectName: string): string {
-  return `${projectName}${RESOURCE_RETRIEVAL_ROLE_SUFFIX}`;
+  const maxBase = IAM_ROLE_NAME_MAX_LENGTH - RESOURCE_RETRIEVAL_ROLE_SUFFIX.length;
+  return `${projectName.slice(0, maxBase)}${RESOURCE_RETRIEVAL_ROLE_SUFFIX}`;
+}
+
+function extractRoleName(roleArn: string): string | null {
+  const match = roleArn.match(/:role\/(.+)$/);
+  return match?.[1] ?? null;
 }
 
 async function roleExists(client: IAMClient, roleName: string): Promise<string | null> {
@@ -96,7 +104,7 @@ async function roleExists(client: IAMClient, roleName: string): Promise<string |
 
 /**
  * Ensure the ProcessPayment IAM role exists.
- * Trust: account root (arn:aws:iam::{accountId}:root).
+ * Trust: account root.
  * Permission: bedrock-agentcore:ProcessPayment Allow.
  */
 export async function ensureProcessPaymentRole(options: EnsureProcessPaymentRoleOptions): Promise<EnsureRoleResult> {
@@ -108,13 +116,14 @@ export async function ensureProcessPaymentRole(options: EnsureProcessPaymentRole
     return { roleArn: existingArn, created: false };
   }
 
+  const arn = arnPrefix(options.region);
   const trustPolicy = JSON.stringify({
     Version: '2012-10-17',
     Statement: [
       {
         Effect: 'Allow',
         Principal: {
-          AWS: `arn:aws:iam::${options.accountId}:root`,
+          AWS: `${arn}:iam::${options.accountId}:root`,
         },
         Action: 'sts:AssumeRole',
       },
@@ -138,7 +147,6 @@ export async function ensureProcessPaymentRole(options: EnsureProcessPaymentRole
     throw new Error(`Failed to create ProcessPayment role "${roleName}": no ARN returned`);
   }
 
-  // Attach inline policy for ProcessPayment permission
   await client.send(
     new PutRolePolicyCommand({
       RoleName: roleName,
@@ -166,7 +174,7 @@ export async function ensureProcessPaymentRole(options: EnsureProcessPaymentRole
 /**
  * Ensure the ResourceRetrieval IAM role exists.
  * Trust: bedrock-agentcore.amazonaws.com AND preprod.genesis-service.aws.internal.
- * Permissions: token-vault, workload-identity, secretsmanager read, sts:SetContext.
+ * Permissions: token retrieval, workload identity, secretsmanager read, sts:SetContext.
  */
 export async function ensureResourceRetrievalRole(
   options: EnsureResourceRetrievalRoleOptions
@@ -213,7 +221,7 @@ export async function ensureResourceRetrievalRole(
     throw new Error(`Failed to create ResourceRetrieval role "${roleName}": no ARN returned`);
   }
 
-  // Attach inline policy for token-vault, workload-identity, secretsmanager, sts:SetContext
+  const arn = arnPrefix(options.region);
   await client.send(
     new PutRolePolicyCommand({
       RoleName: roleName,
@@ -224,26 +232,30 @@ export async function ensureResourceRetrievalRole(
           {
             Sid: 'BedrockAgentCoreResourceRetrieval',
             Effect: 'Allow',
-            Action: 'bedrock-agentcore:*',
+            Action: [
+              'bedrock-agentcore:RetrieveToken',
+              'bedrock-agentcore:GetWorkloadIdentity',
+              'bedrock-agentcore:GetPaymentCredentialProvider',
+            ],
             Resource: [
-              `arn:aws:bedrock-agentcore:*:${options.accountId}:token-vault/default`,
-              `arn:aws:bedrock-agentcore:*:${options.accountId}:token-vault/default/*`,
-              `arn:aws:bedrock-agentcore:*:${options.accountId}:token-vault/default/paymentcredentialprovider/*`,
-              `arn:aws:bedrock-agentcore:*:${options.accountId}:workload-identity-directory/default`,
-              `arn:aws:bedrock-agentcore:*:${options.accountId}:workload-identity-directory/default/workload-identity/*`,
+              `${arn}:bedrock-agentcore:*:${options.accountId}:token-vault/default`,
+              `${arn}:bedrock-agentcore:*:${options.accountId}:token-vault/default/*`,
+              `${arn}:bedrock-agentcore:*:${options.accountId}:token-vault/default/paymentcredentialprovider/*`,
+              `${arn}:bedrock-agentcore:*:${options.accountId}:workload-identity-directory/default`,
+              `${arn}:bedrock-agentcore:*:${options.accountId}:workload-identity-directory/default/workload-identity/*`,
             ],
           },
           {
             Sid: 'SecretsManagerAccess',
             Effect: 'Allow',
             Action: 'secretsmanager:GetSecretValue',
-            Resource: `arn:aws:secretsmanager:*:${options.accountId}:secret:*`,
+            Resource: `${arn}:secretsmanager:*:${options.accountId}:secret:*`,
           },
           {
             Sid: 'StsSetContext',
             Effect: 'Allow',
             Action: 'sts:SetContext',
-            Resource: `arn:aws:sts::${options.accountId}:self`,
+            Resource: `${arn}:sts::${options.accountId}:self`,
           },
         ],
       }),
@@ -264,11 +276,9 @@ export async function ensureResourceRetrievalRole(
 export async function addPaymentDenyToExecutionRole(options: AddPaymentDenyOptions): Promise<void> {
   const client = createIamClient();
 
-  // Extract role name from ARN (arn:aws:iam::123456789012:role/RoleName)
-  const roleArn = options.executionRoleArn;
-  const roleName = roleArn.split('/').pop();
+  const roleName = extractRoleName(options.executionRoleArn);
   if (!roleName) {
-    throw new Error(`Cannot extract role name from ARN: ${roleArn}`);
+    throw new Error(`Cannot extract role name from ARN: ${options.executionRoleArn}`);
   }
 
   await client.send(
@@ -321,17 +331,15 @@ export async function deletePaymentRoles(options: DeletePaymentRolesOptions): Pr
   for (const roleArn of roleArns) {
     if (!roleArn) continue;
 
-    const roleName = roleArn.split('/').pop();
+    const roleName = extractRoleName(roleArn);
     if (!roleName) continue;
 
     try {
-      // Remove inline policies
       const inlinePolicies = await client.send(new ListRolePoliciesCommand({ RoleName: roleName }));
       for (const policyName of inlinePolicies.PolicyNames ?? []) {
         await client.send(new DeleteRolePolicyCommand({ RoleName: roleName, PolicyName: policyName }));
       }
 
-      // Detach managed policies
       const attachedPolicies = await client.send(new ListAttachedRolePoliciesCommand({ RoleName: roleName }));
       for (const policy of attachedPolicies.AttachedPolicies ?? []) {
         if (policy.PolicyArn) {
@@ -339,7 +347,6 @@ export async function deletePaymentRoles(options: DeletePaymentRolesOptions): Pr
         }
       }
 
-      // Delete the role
       await client.send(new DeleteRoleCommand({ RoleName: roleName }));
     } catch (err) {
       const name = (err as { name?: string }).name ?? '';
