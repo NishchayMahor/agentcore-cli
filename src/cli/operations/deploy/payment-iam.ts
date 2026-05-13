@@ -83,7 +83,7 @@ function resourceRetrievalRoleName(projectName: string): string {
 }
 
 function extractRoleName(roleArn: string): string | null {
-  const match = roleArn.match(/:role\/(.+)$/);
+  const match = /:role\/(.+)$/.exec(roleArn);
   return match?.[1] ?? null;
 }
 
