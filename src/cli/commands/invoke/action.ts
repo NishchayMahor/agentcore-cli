@@ -1,6 +1,7 @@
 import { ConfigIO, ResourceNotFoundError, ValidationError } from '../../../lib';
 import type { AgentCoreProjectSpec, AwsDeploymentTargets, DeployedState } from '../../../schema';
 import {
+  DEFAULT_RUNTIME_USER_ID,
   buildAguiRunInput,
   executeBashCommand,
   getOrCreatePaymentSession,
@@ -186,7 +187,7 @@ export async function handleInvoke(context: InvokeContext, options: InvokeOption
       const sessionId = await getOrCreatePaymentSession({
         region: targetConfig.region,
         managerArn: firstManager.managerArn,
-        userId: options.userId || 'default-user',
+        userId: options.userId || DEFAULT_RUNTIME_USER_ID,
         defaultSpendLimit: paymentSpec?.defaultSpendLimit,
       });
       options = { ...options, paymentSessionId: sessionId };

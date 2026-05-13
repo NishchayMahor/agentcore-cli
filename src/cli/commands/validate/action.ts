@@ -71,10 +71,11 @@ export async function handleValidate(options: ValidateOptions): Promise<Result> 
           };
         }
         const connectorProvider = connector.provider ?? 'CoinbaseCDP';
-        if ('provider' in credential && (credential as { provider?: string }).provider !== connectorProvider) {
+        const credentialProvider = 'provider' in credential ? (credential as { provider: string }).provider : undefined;
+        if (credentialProvider && credentialProvider !== connectorProvider) {
           return {
             success: false,
-            error: new Error(`Payment connector "${connector.name}" uses provider "${connectorProvider}" but credential "${connector.credentialName}" is configured for a different provider.`),
+            error: new Error(`Payment connector "${connector.name}" uses provider "${connectorProvider}" but credential "${connector.credentialName}" is configured for "${credentialProvider}".`),
           };
         }
       }

@@ -1,4 +1,4 @@
-import { findConfigRoot, removeEnvVars, setEnvVar } from '../../lib';
+import { findConfigRoot, removeEnvVars, setEnvVar, toError } from '../../lib';
 import type { AgentCoreProjectSpec, PaymentProvider } from '../../schema';
 import { PaymentConnectorNameSchema, PaymentConnectorSchema, PaymentProviderSchema } from '../../schema';
 import { getErrorMessage } from '../errors';
@@ -88,16 +88,7 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
         provider: options.provider,
       });
 
-      // Push connector into the manager's connectors array
-      manager.connectors.push({
-        name: options.name,
-        provider: options.provider,
-        credentialName,
-      });
-
-      await this.writeProjectSpec(project);
-
-      // Write secrets to .env.local (provider-specific)
+      // Write secrets to .env.local BEFORE spec (if this fails, spec is untouched)
       if (options.provider === 'StripePrivy') {
         const envVarNames = computeStripePrivyCredentialEnvVarNames(credentialName);
         await setEnvVar(envVarNames.appId, options.appId);
@@ -111,6 +102,15 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
         await setEnvVar(envVarNames.walletSecret, options.walletSecret);
       }
 
+      // Push connector into the manager's connectors array
+      manager.connectors.push({
+        name: options.name,
+        provider: options.provider,
+        credentialName,
+      });
+
+      await this.writeProjectSpec(project);
+
       return {
         success: true,
         connectorName: options.name,
@@ -118,7 +118,7 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
         credentialName,
       };
     } catch (err) {
-      return { success: false, error: new Error(getErrorMessage(err)) };
+      return { success: false, error: toError(err) };
     }
   }
 
@@ -206,7 +206,7 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
         error: new Error(`Payment connector "${resolvedConnector}" not found${resolvedManager ? ` in manager "${resolvedManager}"` : ''}.`),
       };
     } catch (err) {
-      return { success: false, error: new Error(getErrorMessage(err)) };
+      return { success: false, error: toError(err) };
     }
   }
 

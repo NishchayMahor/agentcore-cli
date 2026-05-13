@@ -1,4 +1,4 @@
-import { findConfigRoot, removeEnvVars } from '../../lib';
+import { findConfigRoot, removeEnvVars, toError } from '../../lib';
 import type { AgentCoreProjectSpec, PaymentAuthorizerType, PaymentPattern } from '../../schema';
 import { PaymentAuthorizerTypeSchema, PaymentManagerNameSchema, PaymentManagerSchema, PaymentPatternSchema } from '../../schema';
 import { getErrorMessage } from '../errors';
@@ -89,7 +89,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
 
       return { success: true, managerName: options.name };
     } catch (err) {
-      return { success: false, error: new Error(getErrorMessage(err)) };
+      return { success: false, error: toError(err) };
     }
   }
 
@@ -151,7 +151,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
 
       return { success: true };
     } catch (err) {
-      return { success: false, error: new Error(getErrorMessage(err)) };
+      return { success: false, error: toError(err) };
     }
   }
 

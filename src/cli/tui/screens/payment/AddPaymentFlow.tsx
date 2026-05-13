@@ -141,13 +141,18 @@ export function AddPaymentFlow({ isInteractive = true, onExit, onBack, onDev, on
               walletSecret: config.walletSecret,
             };
 
-      void createConnector(connectorOptions).then(result => {
-        if (result.ok) {
-          setFlow({ name: 'success', message: `Added payment connector: ${result.connectorName}` });
-        } else {
-          setFlow({ name: 'error', message: result.error });
-        }
-      });
+      setFlow({ name: 'loading' });
+      void createConnector(connectorOptions)
+        .then(result => {
+          if (result.ok) {
+            setFlow({ name: 'success', message: `Added payment connector: ${result.connectorName}` });
+          } else {
+            setFlow({ name: 'error', message: result.error });
+          }
+        })
+        .catch(err => {
+          setFlow({ name: 'error', message: err instanceof Error ? err.message : 'Unexpected error' });
+        });
     },
     [createConnector]
   );

@@ -4,6 +4,7 @@ import type {
   EvaluatorDeployedState,
   MemoryDeployedState,
   OnlineEvalDeployedState,
+  PaymentDeployedState,
   PolicyDeployedState,
   PolicyEngineDeployedState,
   RuntimeEndpointDeployedState,
@@ -430,17 +431,6 @@ export function parsePaymentOutputs(
   return payments;
 }
 
-export interface PaymentDeployedState {
-  managerId: string;
-  managerArn: string;
-  connectors: Record<string, { connectorId: string; credentialProviderArn: string; credentialProviderName?: string }>;
-  processPaymentRoleArn: string;
-  resourceRetrievalRoleArn: string;
-  roleCreatedByCli: boolean;
-  autoPayment?: boolean;
-  paymentToolAllowlist?: string[];
-  networkPreferences?: string[];
-}
 
 export interface BuildDeployedStateOptions {
   targetName: string;

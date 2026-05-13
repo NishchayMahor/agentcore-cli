@@ -8,6 +8,7 @@ import {
   parseGatewayOutputs,
   parseMemoryOutputs,
   parseOnlineEvalOutputs,
+  parsePaymentOutputs,
   parsePolicyEngineOutputs,
   parsePolicyOutputs,
 } from '../../../cloudformation';
@@ -312,6 +313,20 @@ export function useDeployFlow(options: DeployFlowOptions = {}): DeployFlowState 
     // Expose outputs to UI
     setStackOutputs(outputs);
 
+    // Parse payment outputs from CFN stack
+    const paymentSpecs = (ctx.projectSpec.payments ?? []).map((p: { name: string; autoPayment?: boolean; paymentToolAllowlist?: string[]; networkPreferences?: string[]; connectors: { name: string; credentialName: string }[] }) => ({
+      name: p.name,
+      autoPayment: p.autoPayment,
+      paymentToolAllowlist: p.paymentToolAllowlist,
+      networkPreferences: p.networkPreferences,
+      connectors: p.connectors.map(c => ({
+        name: c.name,
+        credentialProviderArn: allCredentials[c.credentialName]?.credentialProviderArn ?? '',
+        credentialProviderName: c.credentialName,
+      })),
+    }));
+    const payments = paymentSpecs.length > 0 ? parsePaymentOutputs(outputs, paymentSpecs) : undefined;
+
     const existingState = await configIO.readDeployedState().catch(() => undefined);
     let deployedState = buildDeployedState({
       targetName: target.name,
@@ -326,6 +341,7 @@ export function useDeployFlow(options: DeployFlowOptions = {}): DeployFlowState 
       credentials: Object.keys(allCredentials).length > 0 ? allCredentials : undefined,
       policyEngines,
       policies,
+      payments,
     });
     await configIO.writeDeployedState(deployedState);
 
