@@ -237,6 +237,7 @@ async def invoke(payload, context):
     agent = get_or_create_agent()
 {{/if}}
 {{/if}}
+{{/if}}
 
     # Execute and format response
     stream = agent.stream_async(payload.get("prompt"))
