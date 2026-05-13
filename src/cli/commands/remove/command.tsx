@@ -1,10 +1,10 @@
 import { ConfigIO, removeEnvVars, serializeResult, toError } from '../../../lib';
 import { getErrorMessage } from '../../errors';
-import { runCliCommand } from '../../telemetry/cli-command-run.js';
 import {
   computePaymentCredentialEnvVarNames,
   computeStripePrivyCredentialEnvVarNames,
 } from '../../primitives/credential-utils';
+import { runCliCommand } from '../../telemetry/cli-command-run.js';
 import { COMMAND_DESCRIPTIONS } from '../../tui/copy';
 import { requireProject, requireTTY } from '../../tui/guards';
 import { RemoveAllScreen, RemoveFlow } from '../../tui/screens/remove';
@@ -46,11 +46,17 @@ async function handleRemoveAll(_options: RemoveAllOptions): Promise<RemoveResult
       // Best-effort: continue with reset even if env cleanup fails
     }
 
-    // Reset agentcore.json (keep project name, clear all resources including gateways)
+    /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument */
+    // Reset agentcore.json (keep project name + tags, clear all resources)
     await configIO.writeProjectSpec({
+      $schema: 'https://schema.agentcore.aws.dev/v1/agentcore.json',
       name: projectName,
       version: 1,
       managedBy: 'CDK' as const,
+      tags: {
+        'agentcore:created-by': 'agentcore-cli',
+        'agentcore:project-name': projectName,
+      },
       runtimes: [],
       memories: [],
       credentials: [],
@@ -62,7 +68,8 @@ async function handleRemoveAll(_options: RemoveAllOptions): Promise<RemoveResult
       abTests: [],
       httpGateways: [],
       payments: [],
-    });
+    } as any);
+    /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument */
 
     // Preserve aws-targets.json and deployed-state.json so that
     // a subsequent `agentcore deploy` can tear down existing stacks.

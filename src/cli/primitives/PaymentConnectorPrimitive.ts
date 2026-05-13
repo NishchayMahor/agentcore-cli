@@ -1,9 +1,9 @@
 import { findConfigRoot, removeEnvVars, setEnvVar, toError } from '../../lib';
 import type { AgentCoreProjectSpec, PaymentProvider } from '../../schema';
 import { PaymentConnectorNameSchema, PaymentConnectorSchema, PaymentProviderSchema } from '../../schema';
+import type { RemoveResult } from '../commands/remove/types';
 import { getErrorMessage } from '../errors';
 import type { RemovalPreview, SchemaChange } from '../operations/remove/types';
-import type { RemoveResult } from '../commands/remove/types';
 import { requireTTY } from '../tui/guards/tty';
 import { BasePrimitive } from './BasePrimitive';
 import { SOURCE_CODE_NOTE } from './constants';
@@ -145,7 +145,9 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
         if (matchingManagers.length > 1) {
           return {
             success: false,
-            error: new Error(`Connector "${resolvedConnector}" exists in multiple managers: ${matchingManagers.map(m => m.name).join(', ')}. Use --manager to specify which one.`),
+            error: new Error(
+              `Connector "${resolvedConnector}" exists in multiple managers: ${matchingManagers.map(m => m.name).join(', ')}. Use --manager to specify which one.`
+            ),
           };
         }
         if (matchingManagers.length === 1) {
@@ -203,7 +205,9 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
 
       return {
         success: false,
-        error: new Error(`Payment connector "${resolvedConnector}" not found${resolvedManager ? ` in manager "${resolvedManager}"` : ''}.`),
+        error: new Error(
+          `Payment connector "${resolvedConnector}" not found${resolvedManager ? ` in manager "${resolvedManager}"` : ''}.`
+        ),
       };
     } catch (err) {
       return { success: false, error: toError(err) };
@@ -415,7 +419,8 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
                 }
                 const decoded = Buffer.from(trimmedKey, 'base64');
                 if (decoded.length < 100 || decoded.length > 200) {
-                  const error = 'authorizationPrivateKey must be a base64-encoded EC P-256 private key (unexpected length)';
+                  const error =
+                    'authorizationPrivateKey must be a base64-encoded EC P-256 private key (unexpected length)';
                   if (cliOptions.json) {
                     console.log(JSON.stringify({ success: false, error }));
                   } else {
@@ -448,7 +453,16 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
               }
 
               if (cliOptions.json) {
-                console.log(JSON.stringify(result));
+                console.log(
+                  JSON.stringify(
+                    result.success
+                      ? result
+                      : {
+                          success: false,
+                          error: result.error instanceof Error ? result.error.message : String(result.error),
+                        }
+                  )
+                );
               } else if (result.success) {
                 console.log(`Added payment connector '${result.connectorName}' to manager '${result.managerName}'`);
                 console.log(`Credential '${result.credentialName}' created and secrets stored in .env.local`);

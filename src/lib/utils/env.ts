@@ -71,13 +71,15 @@ export async function removeEnvVars(keys: string[], configRoot?: string): Promis
   for (const key of keys) {
     delete current[key];
   }
-  await writeFile(
-    path,
-    Object.entries(current)
-      .map(
-        ([k, v]) =>
-          `${k}="${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}"`
-      )
-      .join('\n') + '\n'
-  );
+  const entries = Object.entries(current);
+  const content =
+    entries.length > 0
+      ? entries
+          .map(
+            ([k, v]) =>
+              `${k}="${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}"`
+          )
+          .join('\n') + '\n'
+      : '';
+  await writeFile(path, content);
 }

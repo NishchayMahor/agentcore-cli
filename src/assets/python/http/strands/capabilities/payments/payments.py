@@ -46,12 +46,6 @@ for key, value in os.environ.items():
             _manager_arn = value
             _name_segment = key[len("AGENTCORE_PAYMENT_"):-len("_MANAGER_ARN")]
         _manager_count += 1
-    if key.startswith("AGENTCORE_PAYMENT_") and key.endswith("_CONNECTOR_ID"):
-        if _connector_id is None:
-            _connector_id = value
-    if key.startswith("AGENTCORE_PAYMENT_") and key.endswith("_PROCESS_PAYMENT_ROLE_ARN"):
-        if _process_payment_role_arn is None:
-            _process_payment_role_arn = value
 if _manager_count > 1:
     logger.warning(
         "Multiple payment managers detected in environment. Using the first one found. "
@@ -61,6 +55,8 @@ _region = os.getenv("AWS_REGION")
 _auth_mode = os.getenv("AGENTCORE_PAYMENT_AUTH_MODE", "sigv4")
 
 _prefix = f"AGENTCORE_PAYMENT_{_name_segment}_" if _name_segment else "AGENTCORE_PAYMENT_"
+_connector_id = os.getenv(f"{_prefix}CONNECTOR_ID")
+_process_payment_role_arn = os.getenv(f"{_prefix}PROCESS_PAYMENT_ROLE_ARN")
 _auto_payment = os.getenv(f"{_prefix}AUTO_PAYMENT", "true").lower() == "true"
 _allowlist_raw = os.getenv(f"{_prefix}TOOL_ALLOWLIST")
 _allowlist = _allowlist_raw.split(",") if _allowlist_raw else None

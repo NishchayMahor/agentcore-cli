@@ -1,9 +1,14 @@
-import { findConfigRoot, removeEnvVars, toError } from '../../lib';
+import { findConfigRoot, removeEnvVars, serializeResult, toError } from '../../lib';
 import type { AgentCoreProjectSpec, PaymentAuthorizerType, PaymentPattern } from '../../schema';
-import { PaymentAuthorizerTypeSchema, PaymentManagerNameSchema, PaymentManagerSchema, PaymentPatternSchema } from '../../schema';
+import {
+  PaymentAuthorizerTypeSchema,
+  PaymentManagerNameSchema,
+  PaymentManagerSchema,
+  PaymentPatternSchema,
+} from '../../schema';
+import type { RemoveResult } from '../commands/remove/types';
 import { getErrorMessage } from '../errors';
 import type { RemovalPreview, SchemaChange } from '../operations/remove/types';
-import type { RemoveResult } from '../commands/remove/types';
 import { getTemplatePath } from '../templates/templateRoot';
 import { requireTTY } from '../tui/guards/tty';
 import { BasePrimitive } from './BasePrimitive';
@@ -229,7 +234,10 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
       .option('--auto-payment [value]', 'Enable auto payment: true or false (default: true) [non-interactive]')
       .option('--default-spend-limit <amount>', 'Default spend limit in USD (default: 10.00) [non-interactive]')
       .option('--tool-allowlist <tools>', 'Comma-separated tool names eligible for payment [non-interactive]')
-      .option('--network-preferences <networks>', 'Comma-separated network identifiers e.g. eip155:84532 [non-interactive]')
+      .option(
+        '--network-preferences <networks>',
+        'Comma-separated network identifiers e.g. eip155:84532 [non-interactive]'
+      )
       .option('--description <desc>', 'Payment manager description [non-interactive]')
       .option('--json', 'Output as JSON [non-interactive]')
       .action(
@@ -331,7 +339,10 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
                 allowedAudience: parseList(cliOptions.allowedAudience),
                 allowedScopes: parseList(cliOptions.allowedScopes),
                 pattern,
-                autoPayment: cliOptions.autoPayment !== undefined ? !['false', 'no', '0', 'off'].includes(String(cliOptions.autoPayment).toLowerCase()) : undefined,
+                autoPayment:
+                  cliOptions.autoPayment !== undefined
+                    ? !['false', 'no', '0', 'off'].includes(String(cliOptions.autoPayment).toLowerCase())
+                    : undefined,
                 defaultSpendLimit: cliOptions.defaultSpendLimit,
                 paymentToolAllowlist: parseList(cliOptions.toolAllowlist),
                 networkPreferences: parseList(cliOptions.networkPreferences),
@@ -339,7 +350,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
               });
 
               if (cliOptions.json) {
-                console.log(JSON.stringify(result));
+                console.log(JSON.stringify(serializeResult(result)));
               } else if (result.success) {
                 console.log(`Added payment manager '${result.managerName}'`);
                 console.log(`\nPayment capability code has been added to your agent(s).`);
@@ -529,6 +540,24 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
         patched.slice(0, agentCallMatch.index) +
         replacement +
         patched.slice(agentCallMatch.index + agentCallMatch[0].length);
+    } else {
+      const byoAgentPattern = /^(\s*)(agent = Agent\()/m;
+      const byoMatch = byoAgentPattern.exec(patched);
+      if (byoMatch) {
+        const indent = byoMatch[1];
+        const pluginSetup = [
+          `${indent}# Payment plugin (per-invocation — different user/instrument/session per request)`,
+          `${indent}user_id = payload.get("user_id") or getattr(context, "user_id", "default-user")`,
+          `${indent}instrument_id = payload.get("payment_instrument_id")`,
+          `${indent}session_id = payload.get("payment_session_id")`,
+          `${indent}payments_plugin = create_payments_plugin(user_id, instrument_id, session_id)`,
+          `${indent}plugins = [payments_plugin] if payments_plugin else []`,
+          ``,
+          `${indent}# TODO: Add plugins=plugins to your Agent() constructor below`,
+          `${indent}${byoMatch[2]}`,
+        ].join('\n');
+        patched = patched.slice(0, byoMatch.index) + pluginSetup + patched.slice(byoMatch.index + byoMatch[0].length);
+      }
     }
 
     writeFileSync(mainPath, patched);

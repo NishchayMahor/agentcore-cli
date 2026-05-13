@@ -6,7 +6,7 @@
  * on the execution role to prevent agents from calling ProcessPayment directly.
  */
 import { getCredentialProvider } from '../../aws';
-import { arnPrefix } from '../../aws/partition';
+import { arnPrefix, dnsSuffix } from '../../aws/partition';
 import {
   CreateRoleCommand,
   DeleteRoleCommand,
@@ -194,7 +194,7 @@ export async function ensureResourceRetrievalRole(
         Effect: 'Allow',
         Principal: {
           Service: [
-            'bedrock-agentcore.amazonaws.com',
+            `bedrock-agentcore.${dnsSuffix(options.region)}`,
             'preprod.genesis-service.aws.internal',
             'developer.genesis-service.aws.internal',
           ],

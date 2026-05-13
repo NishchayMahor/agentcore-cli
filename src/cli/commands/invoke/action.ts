@@ -164,6 +164,20 @@ export async function handleInvoke(context: InvokeContext, options: InvokeOption
     options = { ...options, sessionId: generateSessionId() };
   }
 
+  // Payment flags are only supported for HTTP protocol
+  if (
+    (options.paymentInstrumentId || options.paymentSessionId || options.autoSession) &&
+    agentSpec.protocol &&
+    agentSpec.protocol !== 'HTTP'
+  ) {
+    return {
+      success: false,
+      error: new Error(
+        `Payment flags are only supported for HTTP protocol agents. Agent '${agentSpec.name}' uses '${agentSpec.protocol}'.`
+      ),
+    };
+  }
+
   // Conflict: --auto-session and --payment-session-id are mutually exclusive
   if (options.autoSession && options.paymentSessionId) {
     return {
@@ -199,20 +213,6 @@ export async function handleInvoke(context: InvokeContext, options: InvokeOption
         ),
       };
     }
-  }
-
-  // Payment flags are only supported for HTTP protocol
-  if (
-    (options.paymentInstrumentId || options.paymentSessionId) &&
-    agentSpec.protocol &&
-    agentSpec.protocol !== 'HTTP'
-  ) {
-    return {
-      success: false,
-      error: new Error(
-        `Payment flags are only supported for HTTP protocol agents. Agent '${agentSpec.name}' uses '${agentSpec.protocol}'.`
-      ),
-    };
   }
 
   // Exec mode: run shell command in runtime container

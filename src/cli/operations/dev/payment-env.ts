@@ -15,7 +15,9 @@ export async function getPaymentEnvVars(): Promise<Record<string, string>> {
         if (!payment.managerArn) continue;
         const sanitized = name.toUpperCase().replace(/-/g, '_');
         envVars[`AGENTCORE_PAYMENT_${sanitized}_MANAGER_ARN`] = payment.managerArn;
-        envVars[`AGENTCORE_PAYMENT_${sanitized}_PROCESS_PAYMENT_ROLE_ARN`] = payment.processPaymentRoleArn;
+        if (payment.processPaymentRoleArn) {
+          envVars[`AGENTCORE_PAYMENT_${sanitized}_PROCESS_PAYMENT_ROLE_ARN`] = payment.processPaymentRoleArn;
+        }
 
         const connectorEntries = Object.entries(payment.connectors ?? {});
 

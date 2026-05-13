@@ -15,10 +15,9 @@ test('AgentCoreStack synthesizes with empty spec', () => {
       evaluators: [],
       onlineEvalConfigs: [],
       policyEngines: [],
+      payments: [],
       agentCoreGateways: [],
-      mcpRuntimeTools: [],
-      unassignedTargets: [],
-    },
+    } as any,
   });
   const template = Template.fromStack(stack);
   template.hasOutput('StackNameOutput', {
