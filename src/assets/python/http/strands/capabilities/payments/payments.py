@@ -18,6 +18,7 @@ Uses the official SDK plugin which handles:
 import os
 import logging
 
+import boto3
 from bedrock_agentcore.payments.integrations.strands import AgentCorePaymentsPlugin
 from bedrock_agentcore.payments.integrations.config import AgentCorePaymentsPluginConfig
 
@@ -34,6 +35,8 @@ You have payment capabilities via the x402 protocol:
 
 _manager_arn = None
 _connector_id = None
+_process_payment_role_arn = None
+_name_segment = None
 _region = None
 _auth_mode = None
 _manager_count = 0
@@ -41,28 +44,48 @@ for key, value in os.environ.items():
     if key.startswith("AGENTCORE_PAYMENT_") and key.endswith("_MANAGER_ARN"):
         if _manager_arn is None:
             _manager_arn = value
+            _name_segment = key[len("AGENTCORE_PAYMENT_"):-len("_MANAGER_ARN")]
         _manager_count += 1
     if key.startswith("AGENTCORE_PAYMENT_") and key.endswith("_CONNECTOR_ID"):
         if _connector_id is None:
             _connector_id = value
+    if key.startswith("AGENTCORE_PAYMENT_") and key.endswith("_PROCESS_PAYMENT_ROLE_ARN"):
+        if _process_payment_role_arn is None:
+            _process_payment_role_arn = value
 if _manager_count > 1:
     logger.warning(
-        "Multiple payment managers detected in environment. Using the first one. "
-        "Set AGENTCORE_PAYMENT_NAME to select a specific manager."
+        "Multiple payment managers detected in environment. Using the first one found. "
+        "Remove extra AGENTCORE_PAYMENT_*_MANAGER_ARN env vars to eliminate ambiguity."
     )
 _region = os.getenv("AWS_REGION")
 _auth_mode = os.getenv("AGENTCORE_PAYMENT_AUTH_MODE", "sigv4")
 
-_auto_payment = os.getenv("AGENTCORE_PAYMENT_AUTO_PAYMENT", "true").lower() == "true"
-_allowlist_raw = os.getenv("AGENTCORE_PAYMENT_TOOL_ALLOWLIST")
+_prefix = f"AGENTCORE_PAYMENT_{_name_segment}_" if _name_segment else "AGENTCORE_PAYMENT_"
+_auto_payment = os.getenv(f"{_prefix}AUTO_PAYMENT", "true").lower() == "true"
+_allowlist_raw = os.getenv(f"{_prefix}TOOL_ALLOWLIST")
 _allowlist = _allowlist_raw.split(",") if _allowlist_raw else None
-_network_prefs_raw = os.getenv("AGENTCORE_PAYMENT_NETWORK_PREFERENCES")
+_network_prefs_raw = os.getenv(f"{_prefix}NETWORK_PREFERENCES")
 _network_prefs = _network_prefs_raw.split(",") if _network_prefs_raw else None
 
 if not _manager_arn:
     logger.warning("No payment manager config found in environment")
 if not _connector_id:
     logger.warning("No payment connector config found in environment")
+
+
+def _assume_role_session(role_arn):
+    """Assume an IAM role and return a boto3 session with temporary credentials."""
+    sts = boto3.client("sts", region_name=_region)
+    creds = sts.assume_role(
+        RoleArn=role_arn,
+        RoleSessionName="agentcore-payment-plugin",
+    )["Credentials"]
+    return boto3.Session(
+        aws_access_key_id=creds["AccessKeyId"],
+        aws_secret_access_key=creds["SecretAccessKey"],
+        aws_session_token=creds["SessionToken"],
+        region_name=_region,
+    )
 
 
 def create_payments_plugin(user_id, instrument_id=None, session_id=None):
@@ -93,9 +116,10 @@ def create_payments_plugin(user_id, instrument_id=None, session_id=None):
     if _network_prefs:
         config_kwargs["network_preferences_config"] = _network_prefs
 
+    if _process_payment_role_arn:
+        config_kwargs["boto3_session"] = _assume_role_session(_process_payment_role_arn)
+
     if _auth_mode == "bearer":
-        # Bearer token should be passed from the runtime context
-        # For now, gate with a clear error
         bearer_token = os.getenv("AGENTCORE_BEARER_TOKEN")
         if bearer_token:
             config_kwargs["bearer_token"] = bearer_token
