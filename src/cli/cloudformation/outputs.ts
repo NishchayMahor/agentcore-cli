@@ -375,6 +375,73 @@ export function parseRuntimeEndpointOutputs(
   return endpoints;
 }
 
+/**
+ * Parse payment-related CfnOutputs from a deployed stack.
+ * Output keys follow the pattern: Payment{name}ManagerArn, Payment{name}ManagerId, etc.
+ */
+export function parsePaymentOutputs(
+  outputs: StackOutputs,
+  paymentSpecs: {
+    name: string;
+    autoPayment?: boolean;
+    paymentToolAllowlist?: string[];
+    networkPreferences?: string[];
+    connectors: { name: string; credentialProviderArn: string; credentialProviderName?: string }[];
+  }[]
+): Record<string, PaymentDeployedState> {
+  const payments: Record<string, PaymentDeployedState> = {};
+
+  for (const spec of paymentSpecs) {
+    const managerArn = outputs[`Payment${spec.name}ManagerArn`];
+    const managerId = outputs[`Payment${spec.name}ManagerId`];
+    const processPaymentRoleArn = outputs[`Payment${spec.name}ProcessPaymentRoleArn`];
+    const resourceRetrievalRoleArn = outputs[`Payment${spec.name}ResourceRetrievalRoleArn`];
+
+    if (!managerArn || !managerId || !processPaymentRoleArn) continue;
+
+    const connectors: Record<
+      string,
+      { connectorId: string; credentialProviderArn: string; credentialProviderName?: string }
+    > = {};
+    for (const conn of spec.connectors) {
+      const connectorId = outputs[`Payment${spec.name}${conn.name}ConnectorId`];
+      if (connectorId) {
+        connectors[conn.name] = {
+          connectorId,
+          credentialProviderArn: conn.credentialProviderArn,
+          credentialProviderName: conn.credentialProviderName,
+        };
+      }
+    }
+
+    payments[spec.name] = {
+      managerId,
+      managerArn,
+      connectors,
+      processPaymentRoleArn,
+      resourceRetrievalRoleArn: resourceRetrievalRoleArn ?? '',
+      roleCreatedByCli: false,
+      ...(spec.autoPayment !== undefined && { autoPayment: spec.autoPayment }),
+      ...(spec.paymentToolAllowlist && { paymentToolAllowlist: spec.paymentToolAllowlist }),
+      ...(spec.networkPreferences && { networkPreferences: spec.networkPreferences }),
+    };
+  }
+
+  return payments;
+}
+
+export interface PaymentDeployedState {
+  managerId: string;
+  managerArn: string;
+  connectors: Record<string, { connectorId: string; credentialProviderArn: string; credentialProviderName?: string }>;
+  processPaymentRoleArn: string;
+  resourceRetrievalRoleArn: string;
+  roleCreatedByCli: boolean;
+  autoPayment?: boolean;
+  paymentToolAllowlist?: string[];
+  networkPreferences?: string[];
+}
+
 export interface BuildDeployedStateOptions {
   targetName: string;
   stackName: string;
@@ -389,6 +456,7 @@ export interface BuildDeployedStateOptions {
   policyEngines?: Record<string, PolicyEngineDeployedState>;
   policies?: Record<string, PolicyDeployedState>;
   runtimeEndpoints?: Record<string, RuntimeEndpointDeployedState>;
+  payments?: Record<string, PaymentDeployedState>;
 }
 
 /**
@@ -409,6 +477,7 @@ export function buildDeployedState(opts: BuildDeployedStateOptions): DeployedSta
     policyEngines,
     policies,
     runtimeEndpoints,
+    payments,
   } = opts;
   const targetState: TargetDeployedState = {
     resources: {
@@ -466,10 +535,9 @@ export function buildDeployedState(opts: BuildDeployedStateOptions): DeployedSta
     targetState.resources!.httpGateways = existingHttpGateways;
   }
 
-  // Preserve imperative payment state (not managed by CDK, written by pre-deploy-payments)
-  const existingTargetResources = existingState?.targets?.[targetName]?.resources;
-  if (existingTargetResources?.payments) {
-    targetState.resources!.payments = existingTargetResources.payments;
+  // Add payment state from CFN outputs (or preserve credential provider state)
+  if (payments && Object.keys(payments).length > 0) {
+    targetState.resources!.payments = payments;
   }
 
   return {

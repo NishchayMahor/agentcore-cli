@@ -42,18 +42,26 @@ export {
 } from './teardown';
 
 // Pre-deploy payment setup
-export { setupPaymentResources, hasPaymentManagers, type SetupPaymentResourcesOptions } from './pre-deploy-payments';
+export {
+  setupPaymentResources,
+  hasPaymentManagers,
+  migratePaymentResources,
+  shouldMigratePayments,
+  cleanupPaymentCredentialProviders,
+  type SetupPaymentResourcesOptions,
+  type MigratePaymentResourcesOptions,
+} from './pre-deploy-payments';
 
-export type { PaymentDeployResult, PaymentManagerResult } from './payment-types';
+export type {
+  PaymentPreDeployResult,
+  PaymentCredentialProviderResult,
+  PaymentDeployResult,
+  PaymentManagerResult,
+} from './payment-types';
 
 export {
-  ensureProcessPaymentRole,
-  ensureResourceRetrievalRole,
   addPaymentDenyToExecutionRole,
   deletePaymentRoles,
-  type EnsureRoleResult,
-  type EnsureProcessPaymentRoleOptions,
-  type EnsureResourceRetrievalRoleOptions,
   type AddPaymentDenyOptions,
   type DeletePaymentRolesOptions,
 } from './payment-iam';

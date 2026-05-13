@@ -69,25 +69,45 @@ async function main() {
       | Record<string, { credentialProviderArn: string; clientSecretArn?: string }>
       | undefined;
 
-    const paymentState = targetResources?.payments as
-      | Record<
-          string,
-          {
-            managerArn: string;
-            processPaymentRoleArn: string;
-            connectors: Record<string, { connectorId: string; credentialProviderArn: string; credentialProviderName?: string }>;
-            autoPayment?: boolean;
-            paymentToolAllowlist?: string[];
-            networkPreferences?: string[];
-          }
-        >
+    // Payment credential provider ARNs live in the same credentials map as identity credentials
+    const paymentCredentials = credentials;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const payments = (spec as any).payments as
+      | Array<{
+          name: string;
+          description?: string;
+          authorizerType: 'AWS_IAM' | 'CUSTOM_JWT';
+          authorizerConfiguration?: { customJWTAuthorizer: unknown };
+          autoPayment?: boolean;
+          paymentToolAllowlist?: string[];
+          networkPreferences?: string[];
+          connectors: Array<{ name: string; provider: 'CoinbaseCDP' | 'StripePrivy'; credentialName: string }>;
+        }>
       | undefined;
+
+    const paymentSpec = payments?.length
+      ? payments.map(p => ({
+          name: p.name,
+          description: p.description,
+          authorizerType: p.authorizerType,
+          authorizerConfiguration: p.authorizerConfiguration as any,
+          autoPayment: p.autoPayment,
+          paymentToolAllowlist: p.paymentToolAllowlist,
+          networkPreferences: p.networkPreferences,
+          connectors: p.connectors.map(c => ({
+            name: c.name,
+            provider: c.provider,
+            credentialProviderArn: paymentCredentials?.[c.credentialName]?.credentialProviderArn ?? '',
+          })),
+        }))
+      : undefined;
 
     new AgentCoreStack(app, stackName, {
       spec,
       mcpSpec,
       credentials,
-      paymentState,
+      paymentSpec,
       env,
       description: `AgentCore stack for ${spec.name} deployed to ${target.name} (${target.region})`,
       tags: {

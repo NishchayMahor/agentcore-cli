@@ -12,6 +12,7 @@ import {
   parseGatewayOutputs,
   parseMemoryOutputs,
   parseOnlineEvalOutputs,
+  parsePaymentOutputs,
   parsePolicyEngineOutputs,
   parsePolicyOutputs,
   parseRuntimeEndpointOutputs,
@@ -41,8 +42,13 @@ import {
 } from '../../operations/deploy/post-deploy-config-bundles';
 import { setupHttpGateways } from '../../operations/deploy/post-deploy-http-gateways';
 import { enableOnlineEvalConfigs } from '../../operations/deploy/post-deploy-online-evals';
+import {
+  hasPaymentManagers,
+  migratePaymentResources,
+  setupPaymentResources,
+  shouldMigratePayments,
+} from '../../operations/deploy/pre-deploy-payments';
 import { toStackName } from '../import/import-utils';
-import { hasPaymentManagers, setupPaymentResources } from '../../operations/deploy/pre-deploy-payments';
 import type { DeployResult } from './types';
 import { StackSelectionStrategy } from '@aws-cdk/toolkit-lib';
 
@@ -254,17 +260,12 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
       endStep('success');
     }
 
-    // Set up payment resources before CDK synth (needs ARNs in deployed-state for env var injection)
-    // Also run when deployed-state has payments that the spec doesn't, so orphan reconciliation can clean them up
-    let paymentDeployResult: Awaited<ReturnType<typeof setupPaymentResources>> | undefined;
-    const existingDeployedState = await configIO.readDeployedState().catch(() => ({ targets: {} }) as DeployedState);
-    const existingPayments = existingDeployedState?.targets?.[target.name]?.resources?.payments;
-    const hasDeployedPayments = existingPayments && Object.keys(existingPayments).length > 0;
+    // Set up payment credential providers before CDK synth (secrets stay imperative)
+    // PaymentManager, PaymentConnector, and IAM roles are created by CDK constructs
+    if (hasPaymentManagers(context.projectSpec)) {
+      startStep('Setting up payment credentials...');
 
-    if (hasPaymentManagers(context.projectSpec) || hasDeployedPayments) {
-      startStep('Creating payment infrastructure...');
-
-      paymentDeployResult = await setupPaymentResources({
+      const paymentPreDeployResult = await setupPaymentResources({
         projectSpec: context.projectSpec,
         configBaseDir: configIO.getConfigRoot(),
         region: target.region,
@@ -272,25 +273,47 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
         runtimeCredentials,
       });
 
-      if (paymentDeployResult.hasErrors) {
-        const errorMsgs = paymentDeployResult.errors.join('; ');
+      if (paymentPreDeployResult.hasErrors) {
+        const errorMsgs = paymentPreDeployResult.errors.join('; ');
         endStep('error', errorMsgs);
-        logger.log(`Payment setup errors: ${errorMsgs}`, 'error');
+        logger.log(`Payment credential setup errors: ${errorMsgs}`, 'error');
         logger.finalize(false);
         return { success: false, error: new Error(`Payment setup failed: ${errorMsgs}`), logPath: logger.getRelativeLogPath() };
       }
 
-      // Write payment state to deployed-state so CDK can read it at synth time
-      const existingPaymentState = await configIO.readDeployedState().catch(() => ({ targets: {} }) as DeployedState);
-      const paymentTargetState = existingPaymentState.targets?.[target.name] ?? { resources: {} };
-      paymentTargetState.resources ??= {};
-      paymentTargetState.resources.payments = paymentDeployResult.managers;
-      await configIO.writeDeployedState({
-        ...existingPaymentState,
-        targets: { ...existingPaymentState.targets, [target.name]: paymentTargetState },
-      });
+      // Merge payment credential provider ARNs into deployedCredentials (same as identity credentials)
+      for (const [name, result] of Object.entries(paymentPreDeployResult.credentialProviders)) {
+        deployedCredentials[name] = {
+          credentialProviderArn: result.credentialProviderArn,
+        };
+      }
 
       endStep('success');
+
+      // Migration: delete old imperative payment resources before CDK deploy
+      // CFN will fail with AlreadyExists if a PaymentManager with the same name exists
+      const existingDeployedState = await configIO.readDeployedState().catch(() => ({ targets: {} }) as DeployedState);
+      const existingPayments = existingDeployedState?.targets?.[target.name]?.resources?.payments;
+      if (shouldMigratePayments(existingPayments)) {
+        startStep('Migrating payment resources to CFN...');
+        const migrationResult = await migratePaymentResources({
+          region: target.region,
+          oldPaymentState: existingPayments as Parameters<typeof migratePaymentResources>[0]['oldPaymentState'],
+        });
+        if (!migrationResult.success) {
+          logger.log(`Payment migration warnings: ${migrationResult.errors.join('; ')}`, 'warn');
+        }
+        // Clear old payment state from deployed-state (CFN will recreate them)
+        const stateAfterMigration = await configIO.readDeployedState().catch(() => ({ targets: {} }) as DeployedState);
+        const targetAfterMigration = stateAfterMigration.targets?.[target.name] ?? { resources: {} };
+        targetAfterMigration.resources ??= {};
+        delete targetAfterMigration.resources.payments;
+        await configIO.writeDeployedState({
+          ...stateAfterMigration,
+          targets: { ...stateAfterMigration.targets, [target.name]: targetAfterMigration },
+        });
+        endStep('success');
+      }
     }
 
     // Write credential ARNs to deployed state before CDK synth so the template can read them
@@ -416,14 +439,14 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
     endStep('success');
 
     if (context.isTeardownDeploy) {
-      // Clean up imperative payment resources BEFORE stack destruction
+      // Clean up imperative payment credential providers (CFN stack delete handles manager/connector/roles)
       const existingDeployedState = await configIO.readDeployedState().catch(() => undefined);
       const existingPayments = existingDeployedState?.targets?.[target.name]?.resources?.payments;
       if (existingPayments && Object.keys(existingPayments).length > 0) {
-        startStep('Clean up payment resources');
+        startStep('Clean up payment credentials');
         try {
-          const { cleanupPaymentResources } = await import('../../operations/deploy/pre-deploy-payments');
-          await cleanupPaymentResources({ region: target.region, payments: existingPayments });
+          const { cleanupPaymentCredentialProviders } = await import('../../operations/deploy/pre-deploy-payments');
+          await cleanupPaymentCredentialProviders({ region: target.region, payments: existingPayments });
           endStep('success');
         } catch (cleanupErr) {
           endStep('error', `Payment cleanup: ${getErrorMessage(cleanupErr)}`);
@@ -518,6 +541,20 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
       ) ?? {};
     const gateways = parseGatewayOutputs(outputs, gatewaySpecs);
 
+    // Parse payment outputs from CFN stack
+    const paymentSpecs = (context.projectSpec.payments ?? []).map(p => ({
+      name: p.name,
+      autoPayment: p.autoPayment,
+      paymentToolAllowlist: p.paymentToolAllowlist,
+      networkPreferences: p.networkPreferences,
+      connectors: p.connectors.map(c => ({
+        name: c.name,
+        credentialProviderArn: '',
+        credentialProviderName: c.credentialName,
+      })),
+    }));
+    const payments = paymentSpecs.length > 0 ? parsePaymentOutputs(outputs, paymentSpecs) : undefined;
+
     const existingState = await configIO.readDeployedState().catch(() => undefined);
     let deployedState = buildDeployedState({
       targetName: target.name,
@@ -533,6 +570,7 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
       policyEngines,
       policies,
       runtimeEndpoints,
+      payments,
     });
     await configIO.writeDeployedState(deployedState);
 

@@ -51,7 +51,7 @@ async function runPaymentPreDeploy(opts: RunPaymentSetupOptions): Promise<boolea
     const synthIndex = prev.findIndex(s => s.label === LABEL_SYNTH);
     return [...prev.slice(0, synthIndex), { label: LABEL_PAYMENTS, status: 'running' }, ...prev.slice(synthIndex)];
   });
-  logger.startStep('Creating payment infrastructure...');
+  logger.startStep('Setting up payment credentials...');
 
   const target = awsTargets[0]!;
   const paymentConfigIO = new ConfigIO();
@@ -73,10 +73,15 @@ async function runPaymentPreDeploy(opts: RunPaymentSetupOptions): Promise<boolea
     return false;
   }
 
+  // Merge payment credential provider ARNs into deployed credentials (same path as identity)
   const existingState = await paymentConfigIO.readDeployedState().catch(() => ({ targets: {} }) as DeployedState);
   const targetState = existingState.targets?.[target.name] ?? { resources: {} };
   targetState.resources ??= {};
-  targetState.resources.payments = paymentResult.managers;
+  const existingCreds = targetState.resources.credentials ?? {};
+  for (const [name, result] of Object.entries(paymentResult.credentialProviders)) {
+    existingCreds[name] = { credentialProviderArn: result.credentialProviderArn };
+  }
+  targetState.resources.credentials = existingCreds;
   await paymentConfigIO.writeDeployedState({
     ...existingState,
     targets: { ...existingState.targets, [target.name]: targetState },

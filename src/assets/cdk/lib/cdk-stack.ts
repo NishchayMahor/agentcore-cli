@@ -1,11 +1,31 @@
 import {
   AgentCoreApplication,
   AgentCoreMcp,
+  AgentCorePaymentManager,
+  AgentCorePaymentConnector,
   type AgentCoreProjectSpec,
   type AgentCoreMcpSpec,
+  type CustomJWTAuthorizerConfig,
 } from '@aws/agentcore-cdk';
 import { CfnOutput, Stack, type StackProps } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
+
+export interface PaymentConnectorSpec {
+  name: string;
+  provider: 'CoinbaseCDP' | 'StripePrivy';
+  credentialProviderArn: string;
+}
+
+export interface PaymentSpec {
+  name: string;
+  description?: string;
+  authorizerType: 'AWS_IAM' | 'CUSTOM_JWT';
+  authorizerConfiguration?: { customJWTAuthorizer: CustomJWTAuthorizerConfig };
+  autoPayment?: boolean;
+  paymentToolAllowlist?: string[];
+  networkPreferences?: string[];
+  connectors: PaymentConnectorSpec[];
+}
 
 export interface AgentCoreStackProps extends StackProps {
   /**
@@ -21,19 +41,9 @@ export interface AgentCoreStackProps extends StackProps {
    */
   credentials?: Record<string, { credentialProviderArn: string; clientSecretArn?: string }>;
   /**
-   * Payment manager state from deployed state, keyed by payment name.
+   * Payment specifications with resolved credential provider ARNs.
    */
-  paymentState?: Record<
-    string,
-    {
-      managerArn: string;
-      processPaymentRoleArn: string;
-      connectors: Record<string, { connectorId: string; credentialProviderArn: string; credentialProviderName?: string }>;
-      autoPayment?: boolean;
-      paymentToolAllowlist?: string[];
-      networkPreferences?: string[];
-    }
-  >;
+  paymentSpec?: PaymentSpec[];
 }
 
 /**
@@ -49,7 +59,7 @@ export class AgentCoreStack extends Stack {
   constructor(scope: Construct, id: string, props: AgentCoreStackProps) {
     super(scope, id, props);
 
-    const { spec, mcpSpec, credentials, paymentState } = props;
+    const { spec, mcpSpec, credentials, paymentSpec } = props;
 
     // Create AgentCoreApplication with all agents
     this.application = new AgentCoreApplication(this, 'Application', {
@@ -67,32 +77,72 @@ export class AgentCoreStack extends Stack {
       });
     }
 
-    // Wire payment manager env vars into agent environments
-    if (paymentState) {
-      for (const [name, state] of Object.entries(paymentState)) {
-        const prefix = `AGENTCORE_PAYMENT_${name.toUpperCase().replace(/-/g, '_')}`;
+    // Create payment infrastructure via CFN constructs
+    if (paymentSpec && paymentSpec.length > 0) {
+      for (const payment of paymentSpec) {
+        const manager = new AgentCorePaymentManager(this, `Payment${payment.name}`, {
+          projectName: spec.name,
+          name: payment.name,
+          authorizerType: payment.authorizerType,
+          description: payment.description,
+          authorizerConfiguration: payment.authorizerConfiguration,
+          tags: spec.tags,
+        });
+
+        const prefix = `AGENTCORE_PAYMENT_${payment.name.toUpperCase().replace(/-/g, '_')}`;
+
+        // Wire env vars from construct output tokens into all agent environments
         for (const env of this.application.environments.values()) {
-          env.runtime.addEnvironmentVariable(`${prefix}_MANAGER_ARN`, state.managerArn);
-          env.runtime.addEnvironmentVariable(`${prefix}_PROCESS_PAYMENT_ROLE_ARN`, state.processPaymentRoleArn);
-          const firstConnector = Object.values(state.connectors ?? {})[0];
-          if (firstConnector) {
-            env.runtime.addEnvironmentVariable(`${prefix}_CONNECTOR_ID`, firstConnector.connectorId);
-            if (firstConnector.credentialProviderName) {
-              env.runtime.addEnvironmentVariable(`${prefix}_CREDENTIAL_PROVIDER_NAME`, firstConnector.credentialProviderName);
-            }
+          env.runtime.addEnvironmentVariable(`${prefix}_MANAGER_ARN`, manager.paymentManagerArn);
+          env.runtime.addEnvironmentVariable(`${prefix}_PROCESS_PAYMENT_ROLE_ARN`, manager.processPaymentRoleArn);
+
+          if (payment.autoPayment !== undefined) {
+            env.runtime.addEnvironmentVariable(`${prefix}_AUTO_PAYMENT`, String(payment.autoPayment));
           }
-          if (state.autoPayment !== undefined) {
-            env.runtime.addEnvironmentVariable(`${prefix}_AUTO_PAYMENT`, String(state.autoPayment));
+          if (payment.paymentToolAllowlist) {
+            env.runtime.addEnvironmentVariable(`${prefix}_TOOL_ALLOWLIST`, payment.paymentToolAllowlist.join(','));
           }
-          if (state.paymentToolAllowlist) {
-            env.runtime.addEnvironmentVariable(`${prefix}_TOOL_ALLOWLIST`, state.paymentToolAllowlist.join(','));
-          }
-          if (state.networkPreferences) {
-            env.runtime.addEnvironmentVariable(`${prefix}_NETWORK_PREFERENCES`, state.networkPreferences.join(','));
+          if (payment.networkPreferences) {
+            env.runtime.addEnvironmentVariable(`${prefix}_NETWORK_PREFERENCES`, payment.networkPreferences.join(','));
           }
         }
-      }
 
+        // Create connectors for this manager
+        for (const connector of payment.connectors) {
+          const conn = new AgentCorePaymentConnector(this, `Payment${payment.name}${connector.name}`, {
+            projectName: spec.name,
+            paymentManager: manager,
+            connectorName: connector.name,
+            connectorType: connector.provider,
+            credentialProviderArn: connector.credentialProviderArn,
+          });
+
+          // Wire first connector's ID as env var
+          if (connector === payment.connectors[0]) {
+            for (const env of this.application.environments.values()) {
+              env.runtime.addEnvironmentVariable(`${prefix}_CONNECTOR_ID`, conn.paymentConnectorId);
+            }
+          }
+
+          new CfnOutput(this, `Payment${payment.name}${connector.name}ConnectorId`, {
+            value: conn.paymentConnectorId,
+          });
+        }
+
+        // CFN Outputs for post-deploy state parsing
+        new CfnOutput(this, `Payment${payment.name}ManagerArn`, {
+          value: manager.paymentManagerArn,
+        });
+        new CfnOutput(this, `Payment${payment.name}ManagerId`, {
+          value: manager.paymentManagerId,
+        });
+        new CfnOutput(this, `Payment${payment.name}ProcessPaymentRoleArn`, {
+          value: manager.processPaymentRoleArn,
+        });
+        new CfnOutput(this, `Payment${payment.name}ResourceRetrievalRoleArn`, {
+          value: manager.resourceRetrievalRoleArn,
+        });
+      }
     }
 
     // Stack-level output
