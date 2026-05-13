@@ -198,6 +198,16 @@ export async function handleInvoke(context: InvokeContext, options: InvokeOption
     }
   }
 
+  // Payment flags are only supported for HTTP protocol
+  if ((options.paymentInstrumentId || options.paymentSessionId) && agentSpec.protocol && agentSpec.protocol !== 'HTTP') {
+    return {
+      success: false,
+      error: new Error(
+        `Payment flags are only supported for HTTP protocol agents. Agent '${agentSpec.name}' uses '${agentSpec.protocol}'.`
+      ),
+    };
+  }
+
   // Exec mode: run shell command in runtime container
   if (options.exec) {
     const logger = new InvokeLogger({

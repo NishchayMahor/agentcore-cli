@@ -241,10 +241,10 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
       if (connector) {
         const summary = [`Removing payment connector: ${targetConnector} (from manager ${manager.name})`];
 
-        const stillReferenced = project.payments.some(
-          m =>
-            !(m.name === manager.name && m.connectors.length === 1 && m.connectors[0]?.name === targetConnector) &&
-            m.connectors.some(c => c.credentialName === connector.credentialName)
+        const stillReferenced = project.payments.some(m =>
+          m.connectors
+            .filter(c => !(m.name === manager.name && c.name === targetConnector))
+            .some(c => c.credentialName === connector.credentialName)
         );
         if (!stillReferenced) {
           summary.push(`Associated credential "${connector.credentialName}" will also be removed`);
@@ -454,7 +454,7 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
                 console.log(`Credential '${result.credentialName}' created and secrets stored in .env.local`);
                 console.log(`Run \`agentcore deploy\` to create payment infrastructure on AWS.`);
               } else {
-                console.error(result.error);
+                console.error(result.error.message);
               }
               process.exit(result.success ? 0 : 1);
             } else {
@@ -477,7 +477,7 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
             }
           } catch (error) {
             if (cliOptions.json) {
-              console.log(JSON.stringify({ success: false, error: new Error(getErrorMessage(error)) }));
+              console.log(JSON.stringify({ success: false, error: getErrorMessage(error) }));
             } else {
               console.error(`Error: ${getErrorMessage(error)}`);
             }
@@ -503,7 +503,7 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
           if (cliOptions.name || cliOptions.yes || cliOptions.json) {
             if (!cliOptions.name) {
               if (cliOptions.json) {
-                console.log(JSON.stringify({ success: false, error: new Error('--name is required') }));
+                console.log(JSON.stringify({ success: false, error: '--name is required' }));
               } else {
                 console.error('--name is required');
               }
@@ -522,13 +522,13 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
                   resourceName: cliOptions.name,
                   message: result.success ? `Removed payment connector '${cliOptions.name}'` : undefined,
                   note: result.success ? SOURCE_CODE_NOTE : undefined,
-                  error: !result.success ? result.error : undefined,
+                  error: !result.success ? result.error.message : undefined,
                 })
               );
             } else if (result.success) {
               console.log(`Removed payment connector '${cliOptions.name}'`);
             } else {
-              console.error(result.error);
+              console.error(result.error.message);
             }
             process.exit(result.success ? 0 : 1);
           } else {
@@ -554,7 +554,7 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
           }
         } catch (error) {
           if (cliOptions.json) {
-            console.log(JSON.stringify({ success: false, error: new Error(getErrorMessage(error)) }));
+            console.log(JSON.stringify({ success: false, error: getErrorMessage(error) }));
           } else {
             console.error(`Error: ${getErrorMessage(error)}`);
           }

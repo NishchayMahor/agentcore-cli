@@ -347,7 +347,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
                   `Add a payment connector with \`agentcore add payment-connector --manager ${result.managerName}\``
                 );
               } else {
-                console.error(result.error);
+                console.error(result.error.message);
               }
               process.exit(result.success ? 0 : 1);
             } else {
@@ -370,7 +370,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
             }
           } catch (error) {
             if (cliOptions.json) {
-              console.log(JSON.stringify({ success: false, error: new Error(getErrorMessage(error)) }));
+              console.log(JSON.stringify({ success: false, error: getErrorMessage(error) }));
             } else {
               console.error(`Error: ${getErrorMessage(error)}`);
             }
@@ -395,7 +395,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
           if (cliOptions.name || cliOptions.yes || cliOptions.json) {
             if (!cliOptions.name) {
               if (cliOptions.json) {
-                console.log(JSON.stringify({ success: false, error: new Error('--name is required') }));
+                console.log(JSON.stringify({ success: false, error: '--name is required' }));
               } else {
                 console.error('--name is required');
               }
@@ -411,13 +411,13 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
                   resourceName: cliOptions.name,
                   message: result.success ? `Removed payment manager '${cliOptions.name}'` : undefined,
                   note: result.success ? SOURCE_CODE_NOTE : undefined,
-                  error: !result.success ? result.error : undefined,
+                  error: !result.success ? result.error.message : undefined,
                 })
               );
             } else if (result.success) {
               console.log(`Removed payment manager '${cliOptions.name}'`);
             } else {
-              console.error(result.error);
+              console.error(result.error.message);
             }
             process.exit(result.success ? 0 : 1);
           } else {
@@ -443,7 +443,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
           }
         } catch (error) {
           if (cliOptions.json) {
-            console.log(JSON.stringify({ success: false, error: new Error(getErrorMessage(error)) }));
+            console.log(JSON.stringify({ success: false, error: getErrorMessage(error) }));
           } else {
             console.error(`Error: ${getErrorMessage(error)}`);
           }
