@@ -397,7 +397,7 @@ export function parsePaymentOutputs(
     const processPaymentRoleArn = outputs[`Payment${spec.name}ProcessPaymentRoleArn`];
     const resourceRetrievalRoleArn = outputs[`Payment${spec.name}ResourceRetrievalRoleArn`];
 
-    if (!managerArn || !managerId || !processPaymentRoleArn) continue;
+    if (!managerArn || !managerId || !processPaymentRoleArn || !resourceRetrievalRoleArn) continue;
 
     const connectors: Record<
       string,
@@ -419,7 +419,7 @@ export function parsePaymentOutputs(
       managerArn,
       connectors,
       processPaymentRoleArn,
-      resourceRetrievalRoleArn: resourceRetrievalRoleArn ?? '',
+      resourceRetrievalRoleArn,
       roleCreatedByCli: false,
       ...(spec.autoPayment !== undefined && { autoPayment: spec.autoPayment }),
       ...(spec.paymentToolAllowlist && { paymentToolAllowlist: spec.paymentToolAllowlist }),

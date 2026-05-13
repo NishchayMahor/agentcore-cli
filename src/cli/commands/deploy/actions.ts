@@ -549,7 +549,7 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
       networkPreferences: p.networkPreferences,
       connectors: p.connectors.map(c => ({
         name: c.name,
-        credentialProviderArn: '',
+        credentialProviderArn: deployedCredentials[c.credentialName]?.credentialProviderArn ?? '',
         credentialProviderName: c.credentialName,
       })),
     }));
