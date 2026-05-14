@@ -1,4 +1,4 @@
-import { cleanupPaymentCredentialProviders, setupPaymentResources } from '../pre-deploy-payments.js';
+import { cleanupPaymentCredentialProviders, setupPaymentCredentialProviders } from '../pre-deploy-identity.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // ============================================================================
@@ -115,10 +115,10 @@ function makeStripePrivySpec(credentialName = 'my-stripe-cred') {
 }
 
 // ============================================================================
-// setupPaymentResources
+// setupPaymentCredentialProviders
 // ============================================================================
 
-describe('setupPaymentResources', () => {
+describe('setupPaymentCredentialProviders', () => {
   afterEach(() => vi.clearAllMocks());
 
   it('returns empty credentialProviders when payments array is empty', async () => {
@@ -129,7 +129,7 @@ describe('setupPaymentResources', () => {
       runtimes: [],
     };
 
-    const result = await setupPaymentResources({
+    const result = await setupPaymentCredentialProviders({
       projectSpec: projectSpec as any,
       configBaseDir: BASE_DIR,
       region: REGION,
@@ -145,7 +145,7 @@ describe('setupPaymentResources', () => {
   it('returns error when .env.local does not exist', async () => {
     mockExistsSync.mockReturnValue(false);
 
-    const result = await setupPaymentResources({
+    const result = await setupPaymentCredentialProviders({
       projectSpec: makeCoinbaseSpec() as any,
       configBaseDir: BASE_DIR,
       region: REGION,
@@ -164,7 +164,7 @@ describe('setupPaymentResources', () => {
   it('lists all required StripePrivy vars in the missing .env.local error', async () => {
     mockExistsSync.mockReturnValue(false);
 
-    const result = await setupPaymentResources({
+    const result = await setupPaymentCredentialProviders({
       projectSpec: makeStripePrivySpec() as any,
       configBaseDir: BASE_DIR,
       region: REGION,
@@ -190,7 +190,7 @@ describe('setupPaymentResources', () => {
       status: 'ACTIVE',
     });
 
-    const result = await setupPaymentResources({
+    const result = await setupPaymentCredentialProviders({
       projectSpec: makeCoinbaseSpec() as any,
       configBaseDir: BASE_DIR,
       region: REGION,
@@ -223,7 +223,7 @@ describe('setupPaymentResources', () => {
       status: 'ACTIVE',
     });
 
-    const result = await setupPaymentResources({
+    const result = await setupPaymentCredentialProviders({
       projectSpec: makeCoinbaseSpec() as any,
       configBaseDir: BASE_DIR,
       region: REGION,
@@ -245,7 +245,7 @@ describe('setupPaymentResources', () => {
     });
     mockGetPaymentCredentialProvider.mockResolvedValue(null);
 
-    const result = await setupPaymentResources({
+    const result = await setupPaymentCredentialProviders({
       projectSpec: makeCoinbaseSpec() as any,
       configBaseDir: BASE_DIR,
       region: REGION,
@@ -267,7 +267,7 @@ describe('setupPaymentResources', () => {
     });
     mockGetPaymentCredentialProvider.mockResolvedValue(null);
 
-    const result = await setupPaymentResources({
+    const result = await setupPaymentCredentialProviders({
       projectSpec: makeStripePrivySpec() as any,
       configBaseDir: BASE_DIR,
       region: REGION,
@@ -295,7 +295,7 @@ describe('setupPaymentResources', () => {
       status: 'ACTIVE',
     });
 
-    await setupPaymentResources({
+    await setupPaymentCredentialProviders({
       projectSpec: makeCoinbaseSpec() as any,
       configBaseDir: BASE_DIR,
       region: REGION,
@@ -327,7 +327,7 @@ describe('setupPaymentResources', () => {
       status: 'ACTIVE',
     });
 
-    await setupPaymentResources({
+    await setupPaymentCredentialProviders({
       projectSpec: makeStripePrivySpec() as any,
       configBaseDir: BASE_DIR,
       region: REGION,

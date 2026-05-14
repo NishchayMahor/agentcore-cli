@@ -23,7 +23,10 @@ import {
   synthesizeCdk,
   validateProject,
 } from '../../operations/deploy';
-import { hasPaymentManagers, setupPaymentResources } from '../../operations/deploy/pre-deploy-payments';
+import {
+  hasPaymentCredentialProviders,
+  setupPaymentCredentialProviders,
+} from '../../operations/deploy/pre-deploy-identity';
 import type { Step } from '../components';
 import * as path from 'node:path';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -59,7 +62,7 @@ async function runPaymentPreDeploy(opts: RunPaymentSetupOptions): Promise<boolea
     setAllCredentials,
   } = opts;
 
-  if (!hasPaymentManagers(projectSpec)) return true;
+  if (!hasPaymentCredentialProviders(projectSpec)) return true;
 
   setSteps(prev => {
     const synthIndex = prev.findIndex(s => s.label === LABEL_SYNTH);
@@ -70,7 +73,7 @@ async function runPaymentPreDeploy(opts: RunPaymentSetupOptions): Promise<boolea
   const target = awsTargets[0]!;
   const paymentConfigIO = new ConfigIO();
 
-  const paymentResult = await setupPaymentResources({
+  const paymentResult = await setupPaymentCredentialProviders({
     projectSpec,
     configBaseDir: paymentConfigIO.getConfigRoot(),
     region: target.region,

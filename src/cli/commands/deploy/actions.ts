@@ -44,9 +44,9 @@ import { setupHttpGateways } from '../../operations/deploy/post-deploy-http-gate
 import { enableOnlineEvalConfigs } from '../../operations/deploy/post-deploy-online-evals';
 import {
   cleanupPaymentCredentialProviders,
-  hasPaymentManagers,
-  setupPaymentResources,
-} from '../../operations/deploy/pre-deploy-payments';
+  hasPaymentCredentialProviders,
+  setupPaymentCredentialProviders,
+} from '../../operations/deploy/pre-deploy-identity';
 import { toStackName } from '../import/import-utils';
 import type { DeployResult } from './types';
 import { StackSelectionStrategy } from '@aws-cdk/toolkit-lib';
@@ -261,10 +261,10 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
 
     // Set up payment credential providers before CDK synth (secrets stay imperative)
     // PaymentManager, PaymentConnector, and IAM roles are created by CDK constructs
-    if (hasPaymentManagers(context.projectSpec)) {
+    if (hasPaymentCredentialProviders(context.projectSpec)) {
       startStep('Setting up payment credentials...');
 
-      const paymentPreDeployResult = await setupPaymentResources({
+      const paymentPreDeployResult = await setupPaymentCredentialProviders({
         projectSpec: context.projectSpec,
         configBaseDir: configIO.getConfigRoot(),
         region: target.region,

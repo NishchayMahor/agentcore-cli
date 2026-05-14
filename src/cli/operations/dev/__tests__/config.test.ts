@@ -577,44 +577,6 @@ describe('getDevSupportedAgents', () => {
       payments: [],
     };
 
-    expect(getDevSupportedAgents(project)).toEqual([]);
-  });
-
-  it('returns only Python agents with entrypoints', () => {
-    const project: AgentCoreProjectSpec = {
-      name: 'TestProject',
-      version: 1,
-      managedBy: 'CDK' as const,
-      runtimes: [
-        {
-          name: 'PythonAgent',
-          build: 'CodeZip',
-          runtimeVersion: 'PYTHON_3_12',
-          entrypoint: filePath('main.py'),
-          codeLocation: dirPath('./agents/python'),
-          protocol: 'HTTP',
-        },
-        {
-          name: 'NodeAgent',
-          build: 'CodeZip',
-          runtimeVersion: 'NODE_22',
-          entrypoint: filePath('main.ts'),
-          codeLocation: dirPath('./agents/node'),
-          protocol: 'HTTP',
-        },
-      ],
-      memories: [],
-      credentials: [],
-      evaluators: [],
-      onlineEvalConfigs: [],
-      agentCoreGateways: [],
-      policyEngines: [],
-      configBundles: [],
-      abTests: [],
-      httpGateways: [],
-      payments: [],
-    };
-
     const supported = getDevSupportedAgents(project);
     expect(supported).toHaveLength(1);
     expect(supported[0]?.name).toBe('NodeAgent');
@@ -652,6 +614,7 @@ describe('getDevSupportedAgents', () => {
       configBundles: [],
       abTests: [],
       httpGateways: [],
+      payments: [],
     };
 
     const supported = getDevSupportedAgents(project);

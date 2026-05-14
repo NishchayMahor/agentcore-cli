@@ -1,9 +1,19 @@
 import { SecureCredentials, readEnvFile } from '../../../lib';
 import type { AgentCoreProjectSpec, Credential } from '../../../schema';
 import { getCredentialProvider } from '../../aws';
-import { isNoCredentialsError } from '../../errors';
+import {
+  createPaymentCredentialProvider,
+  deletePaymentCredentialProvider,
+  getPaymentCredentialProvider,
+  updatePaymentCredentialProvider,
+} from '../../aws/agentcore-payments';
+import { isNoCredentialsError, isQuotaExceededError } from '../../errors';
 import { getAwsLoginGuidance } from '../../external-requirements/checks';
-import { computeDefaultCredentialEnvVarName } from '../../primitives/credential-utils';
+import {
+  computeDefaultCredentialEnvVarName,
+  computePaymentCredentialEnvVarNames,
+  computeStripePrivyCredentialEnvVarNames,
+} from '../../primitives/credential-utils';
 import {
   apiKeyProviderExists,
   createApiKeyProvider,
@@ -15,6 +25,8 @@ import {
 } from '../identity';
 import { BedrockAgentCoreControlClient, GetTokenVaultCommand } from '@aws-sdk/client-bedrock-agentcore-control';
 import { CreateKeyCommand, KMSClient } from '@aws-sdk/client-kms';
+import { existsSync } from 'fs';
+import { join } from 'path';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -85,7 +97,7 @@ export async function setupApiKeyProviders(options: SetupApiKeyProvidersOptions)
 
   // Set up each credential in the project
   for (const credential of projectSpec.credentials) {
-    // Skip payment credentials -- they are handled by pre-deploy-payments.ts
+    // Skip payment credentials — handled by setupPaymentCredentialProviders below
     if (credential.authorizerType === 'PaymentCredentialProvider') continue;
 
     if (credential.authorizerType === 'ApiKeyCredentialProvider') {
@@ -395,4 +407,224 @@ async function setupSingleOAuth2Provider(
     }
     return { providerName: credential.name, status: 'error', error: errorMessage };
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Payment Credential Providers
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface PaymentCredentialProviderResult {
+  credentialProviderArn: string;
+  credentialProviderName: string;
+}
+
+export interface PaymentCredentialProvidersResult {
+  credentialProviders: Record<string, PaymentCredentialProviderResult>;
+  hasErrors: boolean;
+  errors: string[];
+}
+
+export interface SetupPaymentCredentialProvidersOptions {
+  projectSpec: AgentCoreProjectSpec;
+  configBaseDir: string;
+  region: string;
+  runtimeCredentials?: SecureCredentials;
+}
+
+export function hasPaymentCredentialProviders(projectSpec: AgentCoreProjectSpec): boolean {
+  return projectSpec.payments.length > 0;
+}
+
+export async function setupPaymentCredentialProviders(
+  options: SetupPaymentCredentialProvidersOptions
+): Promise<PaymentCredentialProvidersResult> {
+  const { projectSpec, configBaseDir, region, runtimeCredentials } = options;
+
+  const result: PaymentCredentialProvidersResult = {
+    credentialProviders: {},
+    hasErrors: false,
+    errors: [],
+  };
+
+  if (projectSpec.payments.length === 0) {
+    return result;
+  }
+
+  const envFilePath = join(configBaseDir, '.env.local');
+  if (!existsSync(envFilePath)) {
+    const expectedVars: string[] = [];
+    for (const payment of projectSpec.payments) {
+      for (const connector of payment.connectors) {
+        if (connector.provider === 'StripePrivy') {
+          const vars = computeStripePrivyCredentialEnvVarNames(connector.credentialName);
+          expectedVars.push(vars.appId, vars.appSecret, vars.authorizationPrivateKey, vars.authorizationId);
+        } else {
+          const vars = computePaymentCredentialEnvVarNames(connector.credentialName);
+          expectedVars.push(vars.apiKeyId, vars.apiKeySecret, vars.walletSecret);
+        }
+      }
+    }
+    const varList =
+      expectedVars.length > 0 ? `\n\nRequired variables:\n${expectedVars.map(v => `  ${v}`).join('\n')}` : '';
+    return {
+      hasErrors: true,
+      errors: [
+        `agentcore/.env.local not found. Payment connectors require credential environment variables.${varList}\n\nTo fix: create agentcore/.env.local with the variables above, or re-run 'agentcore add payment-connector --manager <name>' to enter credentials interactively.`,
+      ],
+      credentialProviders: {},
+    };
+  }
+
+  const envVars = await readEnvFile(configBaseDir);
+  const envCredentials = SecureCredentials.fromEnvVars(envVars);
+  const allCredentials = runtimeCredentials ? envCredentials.merge(runtimeCredentials) : envCredentials;
+
+  for (const payment of projectSpec.payments) {
+    for (const connector of payment.connectors) {
+      try {
+        const credentialName = connector.credentialName;
+        const credential = projectSpec.credentials.find(
+          c => c.name === credentialName && c.authorizerType === 'PaymentCredentialProvider'
+        );
+        if (!credential) {
+          result.hasErrors = true;
+          result.errors.push(
+            `Payment manager "${payment.name}" connector "${connector.name}" references credential "${credentialName}" which is not a PaymentCredentialProvider`
+          );
+          continue;
+        }
+
+        const credentialProviderArn = await createOrUpdatePaymentCredentialProvider({
+          connector,
+          credential,
+          region,
+          credentials: allCredentials,
+        });
+
+        result.credentialProviders[credentialName] = {
+          credentialProviderArn,
+          credentialProviderName: credentialName,
+        };
+      } catch (error) {
+        let errorMessage: string;
+        if (isNoCredentialsError(error)) {
+          errorMessage = `AWS credentials not found. ${await getAwsLoginGuidance()}`;
+        } else if (isQuotaExceededError(error)) {
+          errorMessage = `Service quota exceeded. Delete unused credential providers, or request a limit increase via the AWS Service Quotas console.`;
+        } else {
+          errorMessage = error instanceof Error ? error.message : String(error);
+        }
+        result.hasErrors = true;
+        result.errors.push(`Credential provider for "${connector.name}": ${errorMessage}`);
+      }
+    }
+  }
+
+  return result;
+}
+
+export async function cleanupPaymentCredentialProviders(options: {
+  region: string;
+  payments: Record<string, { connectors?: Record<string, { credentialProviderArn: string }> }>;
+}): Promise<void> {
+  const { region, payments } = options;
+
+  for (const [name, state] of Object.entries(payments)) {
+    for (const [connName, conn] of Object.entries(state.connectors ?? {})) {
+      const credName = conn.credentialProviderArn.split('/').pop() ?? '';
+      if (credName) {
+        try {
+          await deletePaymentCredentialProvider({ region, name: credName });
+        } catch (credErr) {
+          const msg = credErr instanceof Error ? credErr.message : String(credErr);
+          if (!msg.includes('404') && !msg.includes('NotFound')) {
+            console.warn(
+              `Failed to delete credential provider for connector '${connName}' (payment '${name}'): ${msg}`
+            );
+          }
+        }
+      }
+    }
+  }
+}
+
+// ── Payment Credential Provider Helper ────────────────────────────────────
+
+interface CreateOrUpdatePaymentCredentialProviderOptions {
+  connector: AgentCoreProjectSpec['payments'][number]['connectors'][number];
+  credential: AgentCoreProjectSpec['credentials'][number];
+  region: string;
+  credentials: SecureCredentials;
+}
+
+async function createOrUpdatePaymentCredentialProvider(
+  options: CreateOrUpdatePaymentCredentialProviderOptions
+): Promise<string> {
+  const { connector, credential, region, credentials } = options;
+  const vendor = connector.provider ?? 'CoinbaseCDP';
+
+  let credProviderOptions: Parameters<typeof createPaymentCredentialProvider>[0];
+
+  if (vendor === 'StripePrivy') {
+    const envVarNames = computeStripePrivyCredentialEnvVarNames(credential.name);
+    const appId = credentials.get(envVarNames.appId);
+    const appSecret = credentials.get(envVarNames.appSecret);
+    const authorizationPrivateKey = credentials.get(envVarNames.authorizationPrivateKey);
+    const authorizationId = credentials.get(envVarNames.authorizationId);
+
+    if (!appId || !appSecret || !authorizationPrivateKey || !authorizationId) {
+      const missing = [
+        !appId && envVarNames.appId,
+        !appSecret && envVarNames.appSecret,
+        !authorizationPrivateKey && envVarNames.authorizationPrivateKey,
+        !authorizationId && envVarNames.authorizationId,
+      ].filter(Boolean);
+      throw new Error(
+        `Missing StripePrivy credentials for connector "${connector.name}" in agentcore/.env.local: ${missing.join(', ')}`
+      );
+    }
+
+    credProviderOptions = {
+      region,
+      name: credential.name,
+      vendor: 'StripePrivy',
+      appId,
+      appSecret,
+      authorizationPrivateKey,
+      authorizationId,
+    };
+  } else {
+    const envVarNames = computePaymentCredentialEnvVarNames(credential.name);
+    const apiKeyId = credentials.get(envVarNames.apiKeyId);
+    const apiKeySecret = credentials.get(envVarNames.apiKeySecret);
+    const walletSecret = credentials.get(envVarNames.walletSecret);
+
+    if (!apiKeyId || !apiKeySecret || !walletSecret) {
+      const missing = [
+        !apiKeyId && envVarNames.apiKeyId,
+        !apiKeySecret && envVarNames.apiKeySecret,
+        !walletSecret && envVarNames.walletSecret,
+      ].filter(Boolean);
+      throw new Error(
+        `Missing CDP credentials for connector "${connector.name}" in agentcore/.env.local: ${missing.join(', ')}`
+      );
+    }
+
+    credProviderOptions = {
+      region,
+      name: credential.name,
+      vendor: 'CoinbaseCDP',
+      apiKeyId,
+      apiKeySecret,
+      walletSecret,
+    };
+  }
+
+  const existingProvider = await getPaymentCredentialProvider({ region, name: credential.name });
+  if (existingProvider) {
+    const updateResult = await updatePaymentCredentialProvider(credProviderOptions);
+    return updateResult.credentialProviderArn;
+  }
+  const createResult = await createPaymentCredentialProvider(credProviderOptions);
+  return createResult.credentialProviderArn;
 }

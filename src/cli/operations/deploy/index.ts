@@ -41,15 +41,15 @@ export {
   type DestroyTargetOptions,
 } from './teardown';
 
-// Pre-deploy payment setup
+// Pre-deploy payment credential setup
 export {
-  setupPaymentResources,
-  hasPaymentManagers,
+  setupPaymentCredentialProviders,
+  hasPaymentCredentialProviders,
   cleanupPaymentCredentialProviders,
-  type SetupPaymentResourcesOptions,
-} from './pre-deploy-payments';
-
-export type { PaymentPreDeployResult, PaymentCredentialProviderResult } from './payment-types';
+  type SetupPaymentCredentialProvidersOptions,
+  type PaymentCredentialProvidersResult,
+  type PaymentCredentialProviderResult,
+} from './pre-deploy-identity';
 
 // Post-deploy observability setup
 export { setupTransactionSearch } from './post-deploy-observability';
