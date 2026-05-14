@@ -42,12 +42,7 @@ import {
 } from '../../operations/deploy/post-deploy-config-bundles';
 import { setupHttpGateways } from '../../operations/deploy/post-deploy-http-gateways';
 import { enableOnlineEvalConfigs } from '../../operations/deploy/post-deploy-online-evals';
-import {
-  hasPaymentManagers,
-  migratePaymentResources,
-  setupPaymentResources,
-  shouldMigratePayments,
-} from '../../operations/deploy/pre-deploy-payments';
+import { hasPaymentManagers, setupPaymentResources } from '../../operations/deploy/pre-deploy-payments';
 import { toStackName } from '../import/import-utils';
 import type { DeployResult } from './types';
 import { StackSelectionStrategy } from '@aws-cdk/toolkit-lib';
@@ -278,7 +273,11 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
         endStep('error', errorMsgs);
         logger.log(`Payment credential setup errors: ${errorMsgs}`, 'error');
         logger.finalize(false);
-        return { success: false, error: new Error(`Payment setup failed: ${errorMsgs}`), logPath: logger.getRelativeLogPath() };
+        return {
+          success: false,
+          error: new Error(`Payment setup failed: ${errorMsgs}`),
+          logPath: logger.getRelativeLogPath(),
+        };
       }
 
       // Merge payment credential provider ARNs into deployedCredentials (same as identity credentials)
@@ -292,28 +291,6 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
 
       // Migration: delete old imperative payment resources before CDK deploy
       // CFN will fail with AlreadyExists if a PaymentManager with the same name exists
-      const existingDeployedState = await configIO.readDeployedState().catch(() => ({ targets: {} }) as DeployedState);
-      const existingPayments = existingDeployedState?.targets?.[target.name]?.resources?.payments;
-      if (shouldMigratePayments(existingPayments)) {
-        startStep('Migrating payment resources to CFN...');
-        const migrationResult = await migratePaymentResources({
-          region: target.region,
-          oldPaymentState: existingPayments as Parameters<typeof migratePaymentResources>[0]['oldPaymentState'],
-        });
-        if (!migrationResult.success) {
-          logger.log(`Payment migration warnings: ${migrationResult.errors.join('; ')}`, 'warn');
-        }
-        // Clear old payment state from deployed-state (CFN will recreate them)
-        const stateAfterMigration = await configIO.readDeployedState().catch(() => ({ targets: {} }) as DeployedState);
-        const targetAfterMigration = stateAfterMigration.targets?.[target.name] ?? { resources: {} };
-        targetAfterMigration.resources ??= {};
-        delete targetAfterMigration.resources.payments;
-        await configIO.writeDeployedState({
-          ...stateAfterMigration,
-          targets: { ...stateAfterMigration.targets, [target.name]: targetAfterMigration },
-        });
-        endStep('success');
-      }
     }
 
     // Write credential ARNs to deployed state before CDK synth so the template can read them

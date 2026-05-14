@@ -9,11 +9,8 @@ import { SecureCredentials, readEnvFile } from '../../../lib';
 import type { AgentCoreProjectSpec } from '../../../schema';
 import {
   createPaymentCredentialProvider,
-  deletePaymentConnector,
   deletePaymentCredentialProvider,
-  deletePaymentManager,
   getPaymentCredentialProvider,
-  listPaymentConnectors,
   updatePaymentCredentialProvider,
 } from '../../aws/agentcore-payments';
 import { isNoCredentialsError, isQuotaExceededError } from '../../errors';
@@ -226,114 +223,20 @@ export function hasPaymentManagers(projectSpec: AgentCoreProjectSpec): boolean {
 }
 
 // ============================================================================
-// Migration: Delete Imperative Resources Before CFN Deploy
-// ============================================================================
-
-export interface MigratePaymentResourcesOptions {
-  region: string;
-  oldPaymentState: Record<
-    string,
-    {
-      managerId: string;
-      connectors?: Record<string, { connectorId: string; credentialProviderArn: string }>;
-      processPaymentRoleArn: string;
-      resourceRetrievalRoleArn: string;
-      roleCreatedByCli?: boolean;
-    }
-  >;
-}
-
-/**
- * Delete imperative payment resources to prepare for CFN migration.
- * Must run BEFORE CDK deploy because CFN will fail with AlreadyExists if
- * a PaymentManager with the same name exists.
- *
- * Deletion order: connectors first, then manager, then IAM roles.
- */
-export async function migratePaymentResources(options: MigratePaymentResourcesOptions): Promise<{
-  success: boolean;
-  errors: string[];
-}> {
-  const { region, oldPaymentState } = options;
-  const errors: string[] = [];
-
-  for (const [name, state] of Object.entries(oldPaymentState)) {
-    // Delete all connectors first (must be deleted before manager)
-    for (const [connName, conn] of Object.entries(state.connectors ?? {})) {
-      try {
-        await deletePaymentConnector({
-          region,
-          paymentManagerId: state.managerId,
-          paymentConnectorId: conn.connectorId,
-        });
-      } catch (connErr) {
-        const msg = connErr instanceof Error ? connErr.message : String(connErr);
-        if (!msg.includes('404') && !msg.includes('NotFound')) {
-          errors.push(`Failed to delete connector '${connName}' for payment '${name}': ${msg}`);
-        }
-      }
-    }
-
-    // Delete manager
-    try {
-      await deletePaymentManager({ region, paymentManagerId: state.managerId });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (!msg.includes('404') && !msg.includes('NotFound')) {
-        errors.push(`Failed to delete manager for payment '${name}': ${msg}`);
-      }
-    }
-
-    // Delete IAM roles if CLI created them
-    if (state.roleCreatedByCli) {
-      const { deletePaymentRoles } = await import('./payment-iam');
-      try {
-        await deletePaymentRoles({
-          region,
-          processPaymentRoleArn: state.processPaymentRoleArn,
-          resourceRetrievalRoleArn: state.resourceRetrievalRoleArn,
-          roleCreatedByCli: true,
-        });
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        errors.push(`Failed to delete IAM roles for payment '${name}': ${msg}`);
-      }
-    }
-  }
-
-  return { success: errors.length === 0, errors };
-}
-
-/**
- * Detect if migration is needed by checking deployed-state for old imperative entries.
- */
-export function shouldMigratePayments(existingPayments?: Record<string, { roleCreatedByCli?: boolean }>): boolean {
-  if (!existingPayments) return false;
-  return Object.values(existingPayments).some(p => p.roleCreatedByCli === true);
-}
-
-// ============================================================================
-// Cleanup (CredentialProvider only)
+// Cleanup (CredentialProvider only — CFN handles Manager/Connector/Roles)
 // ============================================================================
 
 /**
- * Clean up imperative payment credential providers during teardown.
+ * Clean up payment credential providers during teardown.
  * Manager/Connector/IAM roles are handled by CFN stack deletion.
  */
 export async function cleanupPaymentCredentialProviders(options: {
   region: string;
-  payments: Record<
-    string,
-    {
-      connectors?: Record<string, { credentialProviderArn: string }>;
-      roleCreatedByCli?: boolean;
-    }
-  >;
+  payments: Record<string, { connectors?: Record<string, { credentialProviderArn: string }> }>;
 }): Promise<void> {
   const { region, payments } = options;
 
   for (const [name, state] of Object.entries(payments)) {
-    // Only clean up credential providers — CFN handles manager/connector/roles
     for (const [connName, conn] of Object.entries(state.connectors ?? {})) {
       const credName = conn.credentialProviderArn.split('/').pop() ?? '';
       if (credName) {
@@ -349,72 +252,5 @@ export async function cleanupPaymentCredentialProviders(options: {
         }
       }
     }
-
-    // If this is an old imperative deployment (pre-CFN migration), also clean up manager/connector/roles
-    if (state.roleCreatedByCli) {
-      const fullState = state as {
-        managerId: string;
-        connectors?: Record<string, { connectorId: string; credentialProviderArn: string }>;
-        processPaymentRoleArn: string;
-        resourceRetrievalRoleArn: string;
-        roleCreatedByCli: boolean;
-      };
-      await cleanupImperativePayment(region, name, fullState);
-    }
   }
 }
-
-/**
- * Clean up a single payment's imperative AWS resources (connectors, manager, roles).
- * Used for backward compat teardown of pre-migration deployments.
- */
-async function cleanupImperativePayment(
-  region: string,
-  name: string,
-  state: {
-    managerId: string;
-    connectors?: Record<string, { connectorId: string; credentialProviderArn: string }>;
-    processPaymentRoleArn: string;
-    resourceRetrievalRoleArn: string;
-    roleCreatedByCli: boolean;
-  }
-): Promise<void> {
-  const { deletePaymentRoles } = await import('./payment-iam');
-
-  // Delete connectors
-  for (const [connName, conn] of Object.entries(state.connectors ?? {})) {
-    try {
-      await deletePaymentConnector({
-        region,
-        paymentManagerId: state.managerId,
-        paymentConnectorId: conn.connectorId,
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (!msg.includes('404') && !msg.includes('NotFound')) {
-        console.warn(`Failed to delete connector '${connName}' for payment '${name}': ${msg}`);
-      }
-    }
-  }
-
-  // Delete manager
-  try {
-    await deletePaymentManager({ region, paymentManagerId: state.managerId });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (!msg.includes('404') && !msg.includes('NotFound')) {
-      console.warn(`Failed to delete manager for payment '${name}': ${msg}`);
-    }
-  }
-
-  // Delete IAM roles
-  await deletePaymentRoles({
-    region,
-    processPaymentRoleArn: state.processPaymentRoleArn,
-    resourceRetrievalRoleArn: state.resourceRetrievalRoleArn,
-    roleCreatedByCli: true,
-  });
-}
-
-// Re-export for use in legacy cleanup during orphan reconciliation
-export { listPaymentConnectors, deletePaymentConnector, deletePaymentManager, deletePaymentCredentialProvider };

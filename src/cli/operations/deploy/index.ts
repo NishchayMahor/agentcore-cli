@@ -45,26 +45,11 @@ export {
 export {
   setupPaymentResources,
   hasPaymentManagers,
-  migratePaymentResources,
-  shouldMigratePayments,
   cleanupPaymentCredentialProviders,
   type SetupPaymentResourcesOptions,
-  type MigratePaymentResourcesOptions,
 } from './pre-deploy-payments';
 
-export type {
-  PaymentPreDeployResult,
-  PaymentCredentialProviderResult,
-  PaymentDeployResult,
-  PaymentManagerResult,
-} from './payment-types';
-
-export {
-  addPaymentDenyToExecutionRole,
-  deletePaymentRoles,
-  type AddPaymentDenyOptions,
-  type DeletePaymentRolesOptions,
-} from './payment-iam';
+export type { PaymentPreDeployResult, PaymentCredentialProviderResult } from './payment-types';
 
 // Post-deploy observability setup
 export { setupTransactionSearch } from './post-deploy-observability';
