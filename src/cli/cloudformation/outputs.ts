@@ -384,6 +384,7 @@ export function parsePaymentOutputs(
   outputs: StackOutputs,
   paymentSpecs: {
     name: string;
+    authorizerType?: 'AWS_IAM' | 'CUSTOM_JWT';
     autoPayment?: boolean;
     paymentToolAllowlist?: string[];
     networkPreferences?: string[];
@@ -421,6 +422,7 @@ export function parsePaymentOutputs(
       connectors,
       processPaymentRoleArn,
       resourceRetrievalRoleArn,
+      ...(spec.authorizerType && { authorizerType: spec.authorizerType }),
       ...(spec.autoPayment !== undefined && { autoPayment: spec.autoPayment }),
       ...(spec.paymentToolAllowlist && { paymentToolAllowlist: spec.paymentToolAllowlist }),
       ...(spec.networkPreferences && { networkPreferences: spec.networkPreferences }),

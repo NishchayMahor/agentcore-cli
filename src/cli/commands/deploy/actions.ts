@@ -520,6 +520,7 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
     // Parse payment outputs from CFN stack
     const paymentSpecs = (context.projectSpec.payments ?? []).map(p => ({
       name: p.name,
+      authorizerType: p.authorizerType,
       autoPayment: p.autoPayment,
       paymentToolAllowlist: p.paymentToolAllowlist,
       networkPreferences: p.networkPreferences,

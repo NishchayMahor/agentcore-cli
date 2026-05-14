@@ -6,6 +6,7 @@ export async function getPaymentEnvVars(): Promise<Record<string, string>> {
 
   try {
     const deployedState = await configIO.readDeployedState();
+    const projectSpec = await configIO.readProjectSpec().catch(() => null);
 
     // Iterate all targets (not just 'default')
     for (const target of Object.values(deployedState?.targets ?? {})) {
@@ -49,6 +50,14 @@ export async function getPaymentEnvVars(): Promise<Record<string, string>> {
         }
         if (payment.networkPreferences && payment.networkPreferences.length > 0) {
           envVars[`AGENTCORE_PAYMENT_${sanitized}_NETWORK_PREFERENCES`] = payment.networkPreferences.join(',');
+        }
+
+        // Auth mode from project spec (mirrors CDK injection)
+        const paymentSpec = projectSpec?.payments?.find((p: { name: string }) => p.name === name) as
+          | { authorizerType?: string }
+          | undefined;
+        if (paymentSpec?.authorizerType === 'CUSTOM_JWT') {
+          envVars[`AGENTCORE_PAYMENT_${sanitized}_AUTH_MODE`] = 'bearer';
         }
       }
     }

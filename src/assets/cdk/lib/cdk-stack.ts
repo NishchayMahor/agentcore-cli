@@ -105,6 +105,9 @@ export class AgentCoreStack extends Stack {
           if (payment.networkPreferences) {
             env.runtime.addEnvironmentVariable(`${prefix}_NETWORK_PREFERENCES`, payment.networkPreferences.join(','));
           }
+          if (payment.authorizerType === 'CUSTOM_JWT') {
+            env.runtime.addEnvironmentVariable(`${prefix}_AUTH_MODE`, 'bearer');
+          }
         }
 
         // Create connectors for this manager

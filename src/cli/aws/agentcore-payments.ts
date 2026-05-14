@@ -10,7 +10,6 @@ import { Sha256 } from '@aws-crypto/sha256-js';
 import { defaultProvider } from '@aws-sdk/credential-provider-node';
 import { HttpRequest } from '@smithy/protocol-http';
 import { SignatureV4 } from '@smithy/signature-v4';
-import { randomUUID } from 'node:crypto';
 
 // ============================================================================
 // Types
@@ -63,31 +62,6 @@ export interface PaymentCredentialProviderDetail {
   status: string;
 }
 
-// ── Create Payment Manager ────────────────────────────────────────────────
-
-export interface CreatePaymentManagerOptions {
-  region: string;
-  name: string;
-  description?: string;
-  authorizerType?: 'AWS_IAM' | 'CUSTOM_JWT';
-  authorizerConfiguration?: {
-    customJWTAuthorizer?: {
-      discoveryUrl: string;
-      allowedClients?: string[];
-      allowedAudience?: string[];
-      allowedScopes?: string[];
-    };
-  };
-  roleArn: string;
-  clientToken: string;
-}
-
-export interface CreatePaymentManagerResult {
-  paymentManagerId: string;
-  paymentManagerArn: string;
-  status: string;
-}
-
 // ── Get Payment Manager ───────────────────────────────────────────────────
 
 export interface GetPaymentManagerOptions {
@@ -102,79 +76,6 @@ export interface PaymentManagerDetail {
   status: string;
   description?: string;
   roleArn?: string;
-}
-
-// ── List Payment Managers ──────────────────────────────────────────────────
-
-export interface ListPaymentManagersOptions {
-  region: string;
-  maxResults?: number;
-  nextToken?: string;
-}
-
-export interface PaymentManagerSummary {
-  paymentManagerId: string;
-  paymentManagerArn: string;
-  name: string;
-  status: string;
-}
-
-export interface ListPaymentManagersResult {
-  paymentManagers: PaymentManagerSummary[];
-  nextToken?: string;
-}
-
-// ── Delete Payment Manager ────────────────────────────────────────────────
-
-export interface DeletePaymentManagerOptions {
-  region: string;
-  paymentManagerId: string;
-  clientToken?: string;
-}
-
-// ── Create Payment Connector ───────────────────────────────────────────────
-
-export interface CreatePaymentConnectorOptions {
-  region: string;
-  paymentManagerId: string;
-  name: string;
-  description?: string;
-  credentialProviderArn: string;
-  clientToken: string;
-  vendor?: 'CoinbaseCDP' | 'StripePrivy';
-}
-
-export interface CreatePaymentConnectorResult {
-  paymentConnectorId: string;
-  status: string;
-}
-
-// ── Delete Payment Connector ───────────────────────────────────────────────
-
-export interface DeletePaymentConnectorOptions {
-  region: string;
-  paymentManagerId: string;
-  paymentConnectorId: string;
-}
-
-// ── List Payment Connectors ────────────────────────────────────────────────
-
-export interface ListPaymentConnectorsOptions {
-  region: string;
-  paymentManagerId: string;
-  maxResults?: number;
-  nextToken?: string;
-}
-
-export interface PaymentConnectorSummary {
-  paymentConnectorId: string;
-  name: string;
-  status: string;
-}
-
-export interface ListPaymentConnectorsResult {
-  paymentConnectors: PaymentConnectorSummary[];
-  nextToken?: string;
 }
 
 // ============================================================================
@@ -267,13 +168,6 @@ async function signedRequest(options: {
 
   if (response.status === 204) return {};
   return response.json();
-}
-
-/**
- * Generate a client token that meets the >= 33 char minimum for idempotency.
- */
-export function generateClientToken(): string {
-  return `${randomUUID()}-${randomUUID()}`;
 }
 
 // ============================================================================
@@ -405,31 +299,6 @@ export async function deletePaymentCredentialProvider(options: { region: string;
 // Payment Manager Operations
 // ============================================================================
 
-export async function createPaymentManager(options: CreatePaymentManagerOptions): Promise<CreatePaymentManagerResult> {
-  const clientToken = options.clientToken || generateClientToken();
-  const body = JSON.stringify({
-    name: options.name,
-    ...(options.description && { description: options.description }),
-    authorizerType: options.authorizerType ?? 'AWS_IAM',
-    ...(options.authorizerConfiguration && { authorizerConfiguration: options.authorizerConfiguration }),
-    roleArn: options.roleArn,
-    clientToken,
-  });
-
-  try {
-    return (await signedRequest({
-      region: options.region,
-      method: 'POST',
-      path: '/payments/managers',
-      body,
-    })) as CreatePaymentManagerResult;
-  } catch (err) {
-    throw new Error(
-      `Failed to create payment manager "${options.name}": ${err instanceof Error ? err.message : String(err)}`
-    );
-  }
-}
-
 export async function getPaymentManager(options: GetPaymentManagerOptions): Promise<PaymentManagerDetail | null> {
   try {
     return (await signedRequest({
@@ -442,114 +311,6 @@ export async function getPaymentManager(options: GetPaymentManagerOptions): Prom
     if (msg.includes('(404)') || msg.includes('ResourceNotFoundException')) return null;
     throw new Error(`Failed to get payment manager "${options.paymentManagerId}": ${msg}`);
   }
-}
-
-export async function listPaymentManagers(options: ListPaymentManagersOptions): Promise<ListPaymentManagersResult> {
-  const body: Record<string, unknown> = {};
-  if (options.maxResults) body.maxResults = options.maxResults;
-  if (options.nextToken) body.nextToken = options.nextToken;
-
-  const data = await signedRequest({
-    region: options.region,
-    method: 'POST',
-    path: '/payments/managers-list',
-    body: JSON.stringify(body),
-  });
-
-  const result = data as ListPaymentManagersResult;
-  return {
-    paymentManagers: result.paymentManagers ?? [],
-    nextToken: result.nextToken,
-  };
-}
-
-export async function deletePaymentManager(options: DeletePaymentManagerOptions): Promise<void> {
-  const clientToken = options.clientToken ?? generateClientToken();
-
-  try {
-    await signedRequest({
-      region: options.region,
-      method: 'DELETE',
-      path: `/payments/managers/${encodeURIComponent(options.paymentManagerId)}?clientToken=${encodeURIComponent(clientToken)}`,
-    });
-  } catch (err) {
-    throw new Error(
-      `Failed to delete payment manager "${options.paymentManagerId}": ${err instanceof Error ? err.message : String(err)}`
-    );
-  }
-}
-
-// ============================================================================
-// Payment Connector Operations
-// ============================================================================
-
-export async function createPaymentConnector(
-  options: CreatePaymentConnectorOptions
-): Promise<CreatePaymentConnectorResult> {
-  const clientToken = options.clientToken || generateClientToken();
-  const vendor = options.vendor ?? 'CoinbaseCDP';
-  const credConfigKey = vendor === 'StripePrivy' ? 'stripePrivy' : 'coinbaseCDP';
-  const body = JSON.stringify({
-    name: options.name,
-    ...(options.description && { description: options.description }),
-    type: vendor,
-    credentialProviderConfigurations: [
-      {
-        [credConfigKey]: {
-          credentialProviderArn: options.credentialProviderArn,
-        },
-      },
-    ],
-    clientToken,
-  });
-
-  try {
-    return (await signedRequest({
-      region: options.region,
-      method: 'POST',
-      path: `/payments/managers/${encodeURIComponent(options.paymentManagerId)}/connectors`,
-      body,
-    })) as CreatePaymentConnectorResult;
-  } catch (err) {
-    throw new Error(
-      `Failed to create payment connector "${options.name}" for manager ${options.paymentManagerId}: ${err instanceof Error ? err.message : String(err)}`
-    );
-  }
-}
-
-export async function deletePaymentConnector(options: DeletePaymentConnectorOptions): Promise<void> {
-  try {
-    await signedRequest({
-      region: options.region,
-      method: 'DELETE',
-      path: `/payments/managers/${encodeURIComponent(options.paymentManagerId)}/connectors/${encodeURIComponent(options.paymentConnectorId)}`,
-    });
-  } catch (err) {
-    throw new Error(
-      `Failed to delete payment connector "${options.paymentConnectorId}": ${err instanceof Error ? err.message : String(err)}`
-    );
-  }
-}
-
-export async function listPaymentConnectors(
-  options: ListPaymentConnectorsOptions
-): Promise<ListPaymentConnectorsResult> {
-  const body: Record<string, unknown> = {};
-  if (options.maxResults) body.maxResults = options.maxResults;
-  if (options.nextToken) body.nextToken = options.nextToken;
-
-  const data = await signedRequest({
-    region: options.region,
-    method: 'POST',
-    path: `/payments/managers/${encodeURIComponent(options.paymentManagerId)}/connectors-list`,
-    body: JSON.stringify(body),
-  });
-
-  const result = data as ListPaymentConnectorsResult;
-  return {
-    paymentConnectors: result.paymentConnectors ?? [],
-    nextToken: result.nextToken,
-  };
 }
 
 // ============================================================================

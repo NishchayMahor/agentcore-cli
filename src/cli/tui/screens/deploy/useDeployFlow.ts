@@ -321,12 +321,14 @@ export function useDeployFlow(options: DeployFlowOptions = {}): DeployFlowState 
     const paymentSpecs = (ctx.projectSpec.payments ?? []).map(
       (p: {
         name: string;
+        authorizerType?: 'AWS_IAM' | 'CUSTOM_JWT';
         autoPayment?: boolean;
         paymentToolAllowlist?: string[];
         networkPreferences?: string[];
         connectors: { name: string; credentialName: string }[];
       }) => ({
         name: p.name,
+        authorizerType: p.authorizerType,
         autoPayment: p.autoPayment,
         paymentToolAllowlist: p.paymentToolAllowlist,
         networkPreferences: p.networkPreferences,

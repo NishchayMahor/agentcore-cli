@@ -248,6 +248,7 @@ export const PaymentDeployedStateSchema = z.object({
   connectors: z.record(z.string(), PaymentConnectorDeployedStateSchema).default({}),
   processPaymentRoleArn: z.string().min(1),
   resourceRetrievalRoleArn: z.string().min(1),
+  authorizerType: z.enum(['AWS_IAM', 'CUSTOM_JWT']).optional(),
   autoPayment: z.boolean().optional(),
   paymentToolAllowlist: z.array(z.string()).optional(),
   networkPreferences: z.array(z.string()).optional(),

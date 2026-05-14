@@ -52,9 +52,9 @@ if _manager_count > 1:
         "Remove extra AGENTCORE_PAYMENT_*_MANAGER_ARN env vars to eliminate ambiguity."
     )
 _region = os.getenv("AWS_REGION")
-_auth_mode = os.getenv("AGENTCORE_PAYMENT_AUTH_MODE", "sigv4")
 
 _prefix = f"AGENTCORE_PAYMENT_{_name_segment}_" if _name_segment else "AGENTCORE_PAYMENT_"
+_auth_mode = os.getenv(f"{_prefix}AUTH_MODE", "sigv4")
 _connector_id = os.getenv(f"{_prefix}CONNECTOR_ID")
 _process_payment_role_arn = os.getenv(f"{_prefix}PROCESS_PAYMENT_ROLE_ARN")
 _auto_payment = os.getenv(f"{_prefix}AUTO_PAYMENT", "true").lower() == "true"
