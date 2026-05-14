@@ -60,7 +60,6 @@ async function runPaymentPreDeploy(opts: RunPaymentSetupOptions): Promise<boolea
     projectSpec,
     configBaseDir: paymentConfigIO.getConfigRoot(),
     region: target.region,
-    accountId: target.account,
     runtimeCredentials: runtimeCredentials ?? undefined,
   });
 

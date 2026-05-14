@@ -31,7 +31,6 @@ export interface SetupPaymentResourcesOptions {
   projectSpec: AgentCoreProjectSpec;
   configBaseDir: string;
   region: string;
-  accountId: string;
   runtimeCredentials?: SecureCredentials;
 }
 

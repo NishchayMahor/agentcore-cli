@@ -193,11 +193,8 @@ export type ConfigBundleDeployedState = z.infer<typeof ConfigBundleDeployedState
 export const ABTestDeployedStateSchema = z.object({
   abTestId: z.string().min(1),
   abTestArn: z.string().min(1),
-  /** IAM role ARN used by this AB test. */
   roleArn: z.string().min(1).optional(),
-  /** Whether the CLI auto-created this role (true = CLI should delete on cleanup). */
   roleCreatedByCli: z.boolean().optional(),
-  /** SHA-256 hash of the AB test configuration for change detection. */
   configHash: z.string().optional(),
 });
 
@@ -251,7 +248,6 @@ export const PaymentDeployedStateSchema = z.object({
   connectors: z.record(z.string(), PaymentConnectorDeployedStateSchema).default({}),
   processPaymentRoleArn: z.string().min(1),
   resourceRetrievalRoleArn: z.string().min(1),
-  roleCreatedByCli: z.boolean().optional(),
   autoPayment: z.boolean().optional(),
   paymentToolAllowlist: z.array(z.string()).optional(),
   networkPreferences: z.array(z.string()).optional(),

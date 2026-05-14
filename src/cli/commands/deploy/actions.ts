@@ -42,7 +42,11 @@ import {
 } from '../../operations/deploy/post-deploy-config-bundles';
 import { setupHttpGateways } from '../../operations/deploy/post-deploy-http-gateways';
 import { enableOnlineEvalConfigs } from '../../operations/deploy/post-deploy-online-evals';
-import { hasPaymentManagers, setupPaymentResources } from '../../operations/deploy/pre-deploy-payments';
+import {
+  cleanupPaymentCredentialProviders,
+  hasPaymentManagers,
+  setupPaymentResources,
+} from '../../operations/deploy/pre-deploy-payments';
 import { toStackName } from '../import/import-utils';
 import type { DeployResult } from './types';
 import { StackSelectionStrategy } from '@aws-cdk/toolkit-lib';
@@ -264,7 +268,6 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
         projectSpec: context.projectSpec,
         configBaseDir: configIO.getConfigRoot(),
         region: target.region,
-        accountId: target.account,
         runtimeCredentials,
       });
 
@@ -288,9 +291,6 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
       }
 
       endStep('success');
-
-      // Migration: delete old imperative payment resources before CDK deploy
-      // CFN will fail with AlreadyExists if a PaymentManager with the same name exists
     }
 
     // Write credential ARNs to deployed state before CDK synth so the template can read them
@@ -422,7 +422,6 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
       if (existingPayments && Object.keys(existingPayments).length > 0) {
         startStep('Clean up payment credentials');
         try {
-          const { cleanupPaymentCredentialProviders } = await import('../../operations/deploy/pre-deploy-payments');
           await cleanupPaymentCredentialProviders({ region: target.region, payments: existingPayments });
           endStep('success');
         } catch (cleanupErr) {

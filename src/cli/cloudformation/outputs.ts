@@ -421,7 +421,6 @@ export function parsePaymentOutputs(
       connectors,
       processPaymentRoleArn,
       resourceRetrievalRoleArn,
-      roleCreatedByCli: false,
       ...(spec.autoPayment !== undefined && { autoPayment: spec.autoPayment }),
       ...(spec.paymentToolAllowlist && { paymentToolAllowlist: spec.paymentToolAllowlist }),
       ...(spec.networkPreferences && { networkPreferences: spec.networkPreferences }),
@@ -430,7 +429,6 @@ export function parsePaymentOutputs(
 
   return payments;
 }
-
 
 export interface BuildDeployedStateOptions {
   targetName: string;
