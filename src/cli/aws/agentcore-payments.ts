@@ -259,7 +259,7 @@ async function signedRequest(options: {
       const parsed = JSON.parse(errorBody) as Record<string, unknown>;
       const code = parsed.code ?? parsed.__type;
       if (typeof code === 'string') error.code = code;
-    } catch {
+    } catch (_err) {
       /* ignore parse failures */
     }
     throw error;
@@ -636,7 +636,7 @@ async function signedDataPlaneRequest(options: {
       const parsed = JSON.parse(errorBody) as Record<string, unknown>;
       const code = parsed.code ?? parsed.__type;
       if (typeof code === 'string') error.code = code;
-    } catch {
+    } catch (_err) {
       /* ignore parse failures */
     }
     throw error;
@@ -697,11 +697,8 @@ export async function getOrCreatePaymentSession(options: GetOrCreatePaymentSessi
     if (activeSessions.length > 0) {
       return activeSessions[0]!.paymentSessionId;
     }
-  } catch (err) {
+  } catch (_err) {
     // If list fails, fall through to create
-    console.error(
-      `[auto-session] Warning: failed to list sessions: ${err instanceof Error ? err.message : String(err)}`
-    );
   }
 
   // No active session found — create one with configured budget

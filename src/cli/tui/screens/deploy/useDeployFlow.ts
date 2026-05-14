@@ -15,7 +15,11 @@ import {
 import { DEFAULT_DEPLOY_ATTRS, computeDeployAttrs } from '../../../commands/deploy/utils.js';
 import { getErrorMessage, isChangesetInProgressError, isExpiredTokenError } from '../../../errors';
 import { ExecLogger } from '../../../logging';
-import { performStackTeardown, setupTransactionSearch } from '../../../operations/deploy';
+import {
+  cleanupPaymentCredentialProviders,
+  performStackTeardown,
+  setupTransactionSearch,
+} from '../../../operations/deploy';
 import { getGatewayTargetStatuses } from '../../../operations/deploy/gateway-status';
 import { deleteOrphanedABTests, setupABTests } from '../../../operations/deploy/post-deploy-ab-tests';
 import {
@@ -314,17 +318,25 @@ export function useDeployFlow(options: DeployFlowOptions = {}): DeployFlowState 
     setStackOutputs(outputs);
 
     // Parse payment outputs from CFN stack
-    const paymentSpecs = (ctx.projectSpec.payments ?? []).map((p: { name: string; autoPayment?: boolean; paymentToolAllowlist?: string[]; networkPreferences?: string[]; connectors: { name: string; credentialName: string }[] }) => ({
-      name: p.name,
-      autoPayment: p.autoPayment,
-      paymentToolAllowlist: p.paymentToolAllowlist,
-      networkPreferences: p.networkPreferences,
-      connectors: p.connectors.map(c => ({
-        name: c.name,
-        credentialProviderArn: allCredentials[c.credentialName]?.credentialProviderArn ?? '',
-        credentialProviderName: c.credentialName,
-      })),
-    }));
+    const paymentSpecs = (ctx.projectSpec.payments ?? []).map(
+      (p: {
+        name: string;
+        autoPayment?: boolean;
+        paymentToolAllowlist?: string[];
+        networkPreferences?: string[];
+        connectors: { name: string; credentialName: string }[];
+      }) => ({
+        name: p.name,
+        autoPayment: p.autoPayment,
+        paymentToolAllowlist: p.paymentToolAllowlist,
+        networkPreferences: p.networkPreferences,
+        connectors: p.connectors.map(c => ({
+          name: c.name,
+          credentialProviderArn: allCredentials[c.credentialName]?.credentialProviderArn ?? '',
+          credentialProviderName: c.credentialName,
+        })),
+      })
+    );
     const payments = paymentSpecs.length > 0 ? parsePaymentOutputs(outputs, paymentSpecs) : undefined;
 
     const existingState = await configIO.readDeployedState().catch(() => undefined);
@@ -638,9 +650,21 @@ export function useDeployFlow(options: DeployFlowOptions = {}): DeployFlowState 
         await cdkToolkitWrapper.deploy();
 
         if (context?.isTeardownDeploy) {
-          // After deploying the empty spec, destroy the stack entirely
+          // Clean up imperative payment credential providers before stack teardown
           const targetName = context.awsTargets[0]?.name;
           if (targetName) {
+            try {
+              const configIO = new ConfigIO();
+              const deployedState = await configIO.readDeployedState();
+              const existingPayments = deployedState?.targets?.[targetName]?.resources?.payments;
+              if (existingPayments && Object.keys(existingPayments).length > 0) {
+                const target = context.awsTargets[0]!;
+                await cleanupPaymentCredentialProviders({ region: target.region, payments: existingPayments });
+              }
+            } catch {
+              // Best-effort: continue with teardown even if credential cleanup fails
+            }
+
             const teardown = await performStackTeardown(targetName);
             if (!teardown.success) {
               throw new Error(`Stack teardown failed: ${teardown.error.message}`);

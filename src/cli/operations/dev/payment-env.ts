@@ -31,7 +31,7 @@ export async function getPaymentEnvVars(): Promise<Record<string, string>> {
           }
         }
 
-        // Also set first connector's info at manager level for backward compatibility
+        // Convenience: also expose first connector at manager level for single-connector setups
         const firstConnector = connectorEntries[0]?.[1];
         if (firstConnector) {
           envVars[`AGENTCORE_PAYMENT_${sanitized}_CONNECTOR_ID`] = firstConnector.connectorId;

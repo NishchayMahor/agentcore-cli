@@ -27,12 +27,12 @@ export function useCreatePayment() {
       }
       const configIO = new ConfigIO();
       const project = await configIO.readProjectSpec();
-      const processor = project.payments.find(p => p.name === config.name);
-      if (!processor) {
+      const manager = project.payments.find(p => p.name === config.name);
+      if (!manager) {
         throw new Error(`Payment manager "${config.name}" not found after creation`);
       }
-      setStatus({ state: 'success', result: processor });
-      return { ok: true as const, result: processor };
+      setStatus({ state: 'success', result: manager });
+      return { ok: true as const, result: manager };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to create payment manager.';
       setStatus({ state: 'error', error: message });

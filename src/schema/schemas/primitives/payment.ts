@@ -73,7 +73,7 @@ export const PaymentManagerSchema = z
     pattern: PaymentPatternSchema.default('interceptor'),
     connectors: z.array(PaymentConnectorSchema).default([]),
     description: z.string().optional(),
-    autoPayment: z.boolean().default(true).optional(),
+    autoPayment: z.boolean().optional(),
     defaultSpendLimit: z.string().optional(),
     paymentToolAllowlist: z.array(z.string()).optional(),
     networkPreferences: z.array(z.string()).optional(),

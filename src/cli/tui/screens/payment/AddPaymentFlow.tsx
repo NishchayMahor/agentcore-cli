@@ -90,7 +90,7 @@ export function AddPaymentFlow({ isInteractive = true, onExit, onBack, onDev, on
       {
         id: '__add_connector__',
         title: 'Add a payment connector',
-        description: 'Add CDP credentials to an existing manager',
+        description: 'Link payment provider credentials to an existing manager',
       },
     ];
   }, []);
