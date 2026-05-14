@@ -17,7 +17,7 @@ import { SignatureV4 } from '@smithy/signature-v4';
 
 // ── Create Payment Credential Provider ─────────────────────────────────────
 
-export interface CreateCoinbaseCdpCredentialProviderOptions {
+interface CreateCoinbaseCdpCredentialProviderOptions {
   region: string;
   name: string;
   vendor: 'CoinbaseCDP';
@@ -26,7 +26,7 @@ export interface CreateCoinbaseCdpCredentialProviderOptions {
   walletSecret: string;
 }
 
-export interface CreateStripePrivyCredentialProviderOptions {
+interface CreateStripePrivyCredentialProviderOptions {
   region: string;
   name: string;
   vendor: 'StripePrivy';
@@ -36,27 +36,27 @@ export interface CreateStripePrivyCredentialProviderOptions {
   authorizationId: string;
 }
 
-export type CreatePaymentCredentialProviderOptions =
+type CreatePaymentCredentialProviderOptions =
   | CreateCoinbaseCdpCredentialProviderOptions
   | CreateStripePrivyCredentialProviderOptions;
 
-export interface PaymentCredentialProviderResult {
+interface PaymentCredentialProviderApiResult {
   credentialProviderArn: string;
   status: string;
 }
 
 // ── Update Payment Credential Provider ─────────────────────────────────────
 
-export type UpdatePaymentCredentialProviderOptions = CreatePaymentCredentialProviderOptions;
+type UpdatePaymentCredentialProviderOptions = CreatePaymentCredentialProviderOptions;
 
 // ── Get Payment Credential Provider ────────────────────────────────────────
 
-export interface GetPaymentCredentialProviderOptions {
+interface GetPaymentCredentialProviderOptions {
   region: string;
   name: string;
 }
 
-export interface PaymentCredentialProviderDetail {
+interface PaymentCredentialProviderDetail {
   credentialProviderArn: string;
   name: string;
   status: string;
@@ -64,12 +64,12 @@ export interface PaymentCredentialProviderDetail {
 
 // ── Get Payment Manager ───────────────────────────────────────────────────
 
-export interface GetPaymentManagerOptions {
+interface GetPaymentManagerOptions {
   region: string;
   paymentManagerId: string;
 }
 
-export interface PaymentManagerDetail {
+interface PaymentManagerDetail {
   paymentManagerId: string;
   paymentManagerArn: string;
   name: string;
@@ -205,7 +205,7 @@ function buildProviderConfigPayload(options: CreatePaymentCredentialProviderOpti
 
 export async function createPaymentCredentialProvider(
   options: CreatePaymentCredentialProviderOptions
-): Promise<PaymentCredentialProviderResult> {
+): Promise<PaymentCredentialProviderApiResult> {
   const { credentialProviderVendor, providerConfigurationInput } = buildProviderConfigPayload(options);
   const body = JSON.stringify({
     name: options.name,
@@ -219,7 +219,7 @@ export async function createPaymentCredentialProvider(
       method: 'POST',
       path: '/identities/CreatePaymentCredentialProvider',
       body,
-    })) as PaymentCredentialProviderResult;
+    })) as PaymentCredentialProviderApiResult;
 
     return {
       credentialProviderArn: data.credentialProviderArn,
@@ -234,7 +234,7 @@ export async function createPaymentCredentialProvider(
 
 export async function updatePaymentCredentialProvider(
   options: UpdatePaymentCredentialProviderOptions
-): Promise<PaymentCredentialProviderResult> {
+): Promise<PaymentCredentialProviderApiResult> {
   const { credentialProviderVendor, providerConfigurationInput } = buildProviderConfigPayload(options);
   const body = JSON.stringify({
     name: options.name,
@@ -248,7 +248,7 @@ export async function updatePaymentCredentialProvider(
       method: 'POST',
       path: '/identities/UpdatePaymentCredentialProvider',
       body,
-    })) as PaymentCredentialProviderResult;
+    })) as PaymentCredentialProviderApiResult;
 
     return {
       credentialProviderArn: data.credentialProviderArn,
@@ -409,7 +409,7 @@ async function signedDataPlaneRequest(options: {
 
 // ── Payment Session Types ─────────────────────────────────────────────────
 
-export interface GetOrCreatePaymentSessionOptions {
+interface GetOrCreatePaymentSessionOptions {
   region: string;
   managerArn: string;
   userId: string;

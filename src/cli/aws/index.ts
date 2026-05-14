@@ -33,7 +33,6 @@ export {
   deletePaymentCredentialProvider,
   getPaymentManager,
   getOrCreatePaymentSession,
-  type PaymentCredentialProviderResult,
 } from './agentcore-payments';
 export {
   DEFAULT_RUNTIME_USER_ID,

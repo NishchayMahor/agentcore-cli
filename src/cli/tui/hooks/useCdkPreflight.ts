@@ -39,11 +39,25 @@ interface RunPaymentSetupOptions {
   updateStepByLabel: (label: string, update: Partial<Step>) => void;
   setPhase: (phase: PreflightPhase) => void;
   isRunningRef: React.MutableRefObject<boolean>;
+  setAllCredentials: React.Dispatch<
+    React.SetStateAction<
+      Record<string, { credentialProviderArn: string; clientSecretArn?: string; callbackUrl?: string }>
+    >
+  >;
 }
 
 async function runPaymentPreDeploy(opts: RunPaymentSetupOptions): Promise<boolean> {
-  const { projectSpec, awsTargets, runtimeCredentials, logger, setSteps, updateStepByLabel, setPhase, isRunningRef } =
-    opts;
+  const {
+    projectSpec,
+    awsTargets,
+    runtimeCredentials,
+    logger,
+    setSteps,
+    updateStepByLabel,
+    setPhase,
+    isRunningRef,
+    setAllCredentials,
+  } = opts;
 
   if (!hasPaymentManagers(projectSpec)) return true;
 
@@ -84,6 +98,15 @@ async function runPaymentPreDeploy(opts: RunPaymentSetupOptions): Promise<boolea
   await paymentConfigIO.writeDeployedState({
     ...existingState,
     targets: { ...existingState.targets, [target.name]: targetState },
+  });
+
+  // Update in-memory credentials so useDeployFlow.persistDeployedState has correct ARNs
+  setAllCredentials(prev => {
+    const updated = { ...prev };
+    for (const [name, result] of Object.entries(paymentResult.credentialProviders)) {
+      updated[name] = { credentialProviderArn: result.credentialProviderArn };
+    }
+    return updated;
   });
 
   logger.endStep('success');
@@ -497,6 +520,7 @@ export function useCdkPreflight(options: PreflightOptions): PreflightResult {
           updateStepByLabel,
           setPhase,
           isRunningRef,
+          setAllCredentials,
         });
         if (!paymentOk) return;
 
@@ -630,6 +654,7 @@ export function useCdkPreflight(options: PreflightOptions): PreflightResult {
           updateStepByLabel,
           setPhase,
           isRunningRef,
+          setAllCredentials,
         });
         if (!paymentOkSkip) return;
 
@@ -881,6 +906,7 @@ export function useCdkPreflight(options: PreflightOptions): PreflightResult {
           updateStepByLabel,
           setPhase,
           isRunningRef,
+          setAllCredentials,
         });
         if (!paymentOkIdentity) return;
 
