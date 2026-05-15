@@ -14,9 +14,25 @@ import type { Command } from '@commander-js/extra-typings';
 import { Text, render } from 'ink';
 import React from 'react';
 
-async function handleRemoveAll(_options: RemoveAllOptions): Promise<RemoveResult> {
+async function handleRemoveAll(options: RemoveAllOptions): Promise<RemoveResult> {
   try {
     const configIO = new ConfigIO();
+
+    if (options.dryRun) {
+      const current = await configIO.readProjectSpec();
+      const items: string[] = [];
+      for (const r of current.runtimes ?? []) items.push(`runtime: ${r.name}`);
+      for (const m of current.memories ?? []) items.push(`memory: ${m.name}`);
+      for (const c of current.credentials ?? []) items.push(`credential: ${c.name}`);
+      for (const p of current.payments ?? []) items.push(`payment-manager: ${p.name}`);
+      for (const e of current.evaluators ?? []) items.push(`evaluator: ${e.name}`);
+      for (const g of current.agentCoreGateways ?? []) items.push(`gateway: ${g.name}`);
+      for (const pe of current.policyEngines ?? []) items.push(`policy-engine: ${pe.name}`);
+      return {
+        success: true,
+        message: items.length > 0 ? `Would remove: ${items.join(', ')}` : 'Nothing to remove',
+      };
+    }
 
     // Get current project name to preserve it
     let projectName = 'Project';
@@ -87,7 +103,12 @@ async function handleRemoveAllCLI(options: RemoveAllOptions): Promise<void> {
   await runCliCommand('remove.all', !!options.json, async () => {
     const result = await handleRemoveAll(options);
     if (!result.success) throw result.error;
-    console.log(JSON.stringify(serializeResult(result)));
+    if (options.json) {
+      console.log(JSON.stringify(serializeResult(result)));
+    } else {
+      console.log(result.message ?? 'All schemas reset to empty state');
+      if (result.note) console.log(result.note);
+    }
     return {};
   });
 }

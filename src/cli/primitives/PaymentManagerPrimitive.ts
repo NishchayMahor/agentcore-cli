@@ -225,7 +225,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
       .command('payment-manager')
       .description('Add a payment manager to the project')
       .option('--name <name>', 'Payment manager name [non-interactive]')
-      .option('--authorizer-type <type>', 'Authorizer type: AWS_IAM or CUSTOM_JWT [non-interactive]')
+      .option('--authorizer-type <type>', 'Authorizer type: AWS_IAM or CUSTOM_JWT (default: AWS_IAM) [non-interactive]')
       .option('--discovery-url <url>', 'OIDC discovery URL (required for CUSTOM_JWT) [non-interactive]')
       .option('--allowed-clients <clients>', 'Comma-separated allowed client IDs (for CUSTOM_JWT) [non-interactive]')
       .option('--allowed-audience <audience>', 'Comma-separated allowed audiences (for CUSTOM_JWT) [non-interactive]')
@@ -341,7 +341,13 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
                 pattern,
                 autoPayment:
                   cliOptions.autoPayment !== undefined
-                    ? !['false', 'no', '0', 'off'].includes(String(cliOptions.autoPayment).toLowerCase())
+                    ? (() => {
+                        const val = String(cliOptions.autoPayment).toLowerCase();
+                        if (['true', 'false', 'yes', 'no', '1', '0', 'on', 'off'].includes(val)) {
+                          return !['false', 'no', '0', 'off'].includes(val);
+                        }
+                        throw new Error(`Invalid --auto-payment value "${cliOptions.autoPayment}". Use true or false.`);
+                      })()
                     : undefined,
                 defaultSpendLimit: cliOptions.defaultSpendLimit,
                 paymentToolAllowlist: parseList(cliOptions.toolAllowlist),
@@ -499,7 +505,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
     const main = readFileSync(mainPath, 'utf-8');
     if (main.includes('create_payments_plugin')) return;
 
-    const importLine = 'from capabilities.payments.payments import create_payments_plugin';
+    const importLine = 'from capabilities.payments.payments import create_payments_plugin, PAYMENT_SYSTEM_PROMPT';
 
     let patched = main;
 
@@ -515,7 +521,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
     // 2. Replace "agent = get_or_create_agent()" with per-invocation agent + plugin creation
     //    The cached agent pattern can't work with per-invocation plugins because
     //    plugins are scoped to a request (different user_id/instrument_id/session_id).
-    const agentCallPattern = /^(\s*)agent = get_or_create_agent\(\)\s*$/m;
+    const agentCallPattern = /^([^\S\n]*)agent = get_or_create_agent\(\)\s*$/m;
     const agentCallMatch = agentCallPattern.exec(patched);
     if (agentCallMatch) {
       const indent = agentCallMatch[1];
@@ -529,9 +535,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
         ``,
         `${indent}agent = Agent(`,
         `${indent}    model=load_model(),`,
-        `${indent}    system_prompt="""`,
-        `${indent}        You are a helpful assistant. Use tools when appropriate.`,
-        `${indent}    """,`,
+        `${indent}    system_prompt=DEFAULT_SYSTEM_PROMPT + PAYMENT_SYSTEM_PROMPT,`,
         `${indent}    tools=tools,`,
         `${indent}    plugins=plugins,`,
         `${indent})`,
@@ -540,6 +544,9 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
         patched.slice(0, agentCallMatch.index) +
         replacement +
         patched.slice(agentCallMatch.index + agentCallMatch[0].length);
+
+      // Remove the now-dead cached agent singleton (replaced by per-invocation Agent above)
+      patched = patched.replace(/^_agent = None\n\ndef get_or_create_agent\(\):[\s\S]*?(?=\n\n@|\n\n\n|$)/m, '');
     } else {
       const byoAgentPattern = /^(\s*)(agent = Agent\()/m;
       const byoMatch = byoAgentPattern.exec(patched);

@@ -17,8 +17,6 @@ test('AgentCoreStack synthesizes with empty spec', () => {
       policyEngines: [],
       payments: [],
       configBundles: [],
-      abTests: [],
-      httpGateways: [],
       agentCoreGateways: [],
     },
   });

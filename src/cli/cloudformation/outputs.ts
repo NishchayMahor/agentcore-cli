@@ -377,8 +377,17 @@ export function parseRuntimeEndpointOutputs(
 }
 
 /**
+ * Strip underscores from a name to produce a valid CDK logical ID segment.
+ * Must match the toCdkId() function in the vended cdk-stack.ts.
+ */
+function toPaymentCdkId(name: string): string {
+  return name.replace(/_/g, '');
+}
+
+/**
  * Parse payment-related CfnOutputs from a deployed stack.
  * Output keys follow the pattern: Payment{name}ManagerArn, Payment{name}ManagerId, etc.
+ * Names have underscores stripped to produce valid CDK logical IDs.
  */
 export function parsePaymentOutputs(
   outputs: StackOutputs,
@@ -394,10 +403,11 @@ export function parsePaymentOutputs(
   const payments: Record<string, PaymentDeployedState> = {};
 
   for (const spec of paymentSpecs) {
-    const managerArn = outputs[`Payment${spec.name}ManagerArn`];
-    const managerId = outputs[`Payment${spec.name}ManagerId`];
-    const processPaymentRoleArn = outputs[`Payment${spec.name}ProcessPaymentRoleArn`];
-    const resourceRetrievalRoleArn = outputs[`Payment${spec.name}ResourceRetrievalRoleArn`];
+    const mgrId = toPaymentCdkId(spec.name);
+    const managerArn = outputs[`Payment${mgrId}ManagerArn`];
+    const managerId = outputs[`Payment${mgrId}ManagerId`];
+    const processPaymentRoleArn = outputs[`Payment${mgrId}ProcessPaymentRoleArn`];
+    const resourceRetrievalRoleArn = outputs[`Payment${mgrId}ResourceRetrievalRoleArn`];
 
     if (!managerArn || !managerId || !processPaymentRoleArn || !resourceRetrievalRoleArn) continue;
 
@@ -406,7 +416,8 @@ export function parsePaymentOutputs(
       { connectorId: string; credentialProviderArn: string; credentialProviderName?: string }
     > = {};
     for (const conn of spec.connectors) {
-      const connectorId = outputs[`Payment${spec.name}${conn.name}ConnectorId`];
+      const connId = toPaymentCdkId(conn.name);
+      const connectorId = outputs[`Payment${mgrId}${connId}ConnectorId`];
       if (connectorId) {
         connectors[conn.name] = {
           connectorId,

@@ -355,9 +355,18 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
               cliOptions.json;
 
             if (hasAnyOption) {
+              if (!cliOptions.provider) {
+                const error = '--provider is required. Valid: CoinbaseCDP, StripePrivy';
+                if (cliOptions.json) {
+                  console.log(JSON.stringify({ success: false, error }));
+                } else {
+                  console.error(error);
+                }
+                process.exit(1);
+              }
               let provider: PaymentProvider;
               try {
-                provider = PaymentProviderSchema.parse(cliOptions.provider ?? 'CoinbaseCDP');
+                provider = PaymentProviderSchema.parse(cliOptions.provider);
               } catch {
                 const error = `Invalid provider "${cliOptions.provider}". Valid: CoinbaseCDP, StripePrivy`;
                 if (cliOptions.json) {

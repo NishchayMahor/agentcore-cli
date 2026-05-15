@@ -7,11 +7,19 @@ export const registerValidate = (program: Command) => {
   program
     .command('validate')
     .option('-d, --directory <path>', 'Project directory containing agentcore config')
+    .option('--json', 'Output as JSON [non-interactive]')
     .description(COMMAND_DESCRIPTIONS.validate)
     .action(async options => {
       const result = await handleValidate(options);
 
-      if (result.success) {
+      if (options.json) {
+        if (result.success) {
+          console.log(JSON.stringify({ success: true }));
+        } else {
+          console.log(JSON.stringify({ success: false, error: result.error.message }));
+        }
+        process.exit(result.success ? 0 : 1);
+      } else if (result.success) {
         render(<Text color="green">Valid</Text>);
         process.exit(0);
       } else {

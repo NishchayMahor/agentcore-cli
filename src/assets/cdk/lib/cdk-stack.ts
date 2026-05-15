@@ -46,6 +46,10 @@ export interface AgentCoreStackProps extends StackProps {
   paymentSpec?: PaymentSpec[];
 }
 
+function toCdkId(name: string): string {
+  return name.replace(/_/g, '');
+}
+
 /**
  * CDK Stack that deploys AgentCore infrastructure.
  *
@@ -80,7 +84,8 @@ export class AgentCoreStack extends Stack {
     // Create payment infrastructure via CFN constructs
     if (paymentSpec && paymentSpec.length > 0) {
       for (const payment of paymentSpec) {
-        const manager = new AgentCorePaymentManager(this, `Payment${payment.name}`, {
+        const mgrId = toCdkId(payment.name);
+        const manager = new AgentCorePaymentManager(this, `Payment${mgrId}`, {
           projectName: spec.name,
           name: payment.name,
           authorizerType: payment.authorizerType,
@@ -112,7 +117,8 @@ export class AgentCoreStack extends Stack {
 
         // Create connectors for this manager
         for (const connector of payment.connectors) {
-          const conn = new AgentCorePaymentConnector(this, `Payment${payment.name}${connector.name}`, {
+          const connId = toCdkId(connector.name);
+          const conn = new AgentCorePaymentConnector(this, `Payment${mgrId}${connId}`, {
             projectName: spec.name,
             paymentManager: manager,
             connectorName: connector.name,
@@ -127,22 +133,22 @@ export class AgentCoreStack extends Stack {
             }
           }
 
-          new CfnOutput(this, `Payment${payment.name}${connector.name}ConnectorId`, {
+          new CfnOutput(this, `Payment${mgrId}${connId}ConnectorId`, {
             value: conn.paymentConnectorId,
           });
         }
 
         // CFN Outputs for post-deploy state parsing
-        new CfnOutput(this, `Payment${payment.name}ManagerArn`, {
+        new CfnOutput(this, `Payment${mgrId}ManagerArn`, {
           value: manager.paymentManagerArn,
         });
-        new CfnOutput(this, `Payment${payment.name}ManagerId`, {
+        new CfnOutput(this, `Payment${mgrId}ManagerId`, {
           value: manager.paymentManagerId,
         });
-        new CfnOutput(this, `Payment${payment.name}ProcessPaymentRoleArn`, {
+        new CfnOutput(this, `Payment${mgrId}ProcessPaymentRoleArn`, {
           value: manager.processPaymentRoleArn,
         });
-        new CfnOutput(this, `Payment${payment.name}ResourceRetrievalRoleArn`, {
+        new CfnOutput(this, `Payment${mgrId}ResourceRetrievalRoleArn`, {
           value: manager.resourceRetrievalRoleArn,
         });
       }
