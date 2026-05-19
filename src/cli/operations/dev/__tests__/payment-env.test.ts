@@ -1,14 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { mockReadDeployedState, mockReadProjectSpec } = vi.hoisted(() => ({
+const { mockReadDeployedState } = vi.hoisted(() => ({
   mockReadDeployedState: vi.fn(),
-  mockReadProjectSpec: vi.fn(),
 }));
 
 vi.mock('../../../../lib/index.js', () => ({
   ConfigIO: class {
     readDeployedState = mockReadDeployedState;
-    readProjectSpec = mockReadProjectSpec;
   },
 }));
 
@@ -46,18 +44,12 @@ describe('getPaymentEnvVars', () => {
         },
       },
     });
-    mockReadProjectSpec.mockResolvedValue({ payments: [] });
-
     const result = await getPaymentEnvVars();
 
     expect(result).toEqual({
       AGENTCORE_PAYMENT_MY_PAYMENT_MANAGER_ARN: 'arn:aws:bedrock:us-east-1:123:payment-manager/my-payment',
       AGENTCORE_PAYMENT_MY_PAYMENT_PROCESS_PAYMENT_ROLE_ARN: 'arn:aws:iam::123:role/ProcessPaymentRole',
-      AGENTCORE_PAYMENT_MY_PAYMENT_COINBASE_CONNECTOR_CONNECTOR_ID: 'conn-abc123',
-      AGENTCORE_PAYMENT_MY_PAYMENT_COINBASE_CONNECTOR_CREDENTIAL_PROVIDER_NAME: 'my-cdp-cred',
-      // Convenience alias (first connector)
       AGENTCORE_PAYMENT_MY_PAYMENT_CONNECTOR_ID: 'conn-abc123',
-      AGENTCORE_PAYMENT_MY_PAYMENT_CREDENTIAL_PROVIDER_NAME: 'my-cdp-cred',
     });
   });
 
@@ -69,6 +61,7 @@ describe('getPaymentEnvVars', () => {
             payments: {
               'jwt-payment': {
                 managerArn: 'arn:aws:bedrock:us-east-1:123:payment-manager/jwt-payment',
+                authorizerType: 'CUSTOM_JWT',
                 connectors: {
                   'my-conn': { connectorId: 'conn-jwt' },
                 },
@@ -77,9 +70,6 @@ describe('getPaymentEnvVars', () => {
           },
         },
       },
-    });
-    mockReadProjectSpec.mockResolvedValue({
-      payments: [{ name: 'jwt-payment', authorizerType: 'CUSTOM_JWT' }],
     });
 
     const result = await getPaymentEnvVars();
@@ -95,6 +85,7 @@ describe('getPaymentEnvVars', () => {
             payments: {
               'iam-payment': {
                 managerArn: 'arn:aws:bedrock:us-east-1:123:payment-manager/iam-payment',
+                authorizerType: 'AWS_IAM',
                 connectors: {
                   'my-conn': { connectorId: 'conn-iam' },
                 },
@@ -104,16 +95,13 @@ describe('getPaymentEnvVars', () => {
         },
       },
     });
-    mockReadProjectSpec.mockResolvedValue({
-      payments: [{ name: 'iam-payment', authorizerType: 'AWS_IAM' }],
-    });
 
     const result = await getPaymentEnvVars();
 
     expect(result).not.toHaveProperty('AGENTCORE_PAYMENT_IAM_PAYMENT_AUTH_MODE');
   });
 
-  it('generates per-connector vars and convenience first-connector alias for multiple connectors', async () => {
+  it('exposes first connector ID at manager level for multiple connectors', async () => {
     mockReadDeployedState.mockResolvedValue({
       targets: {
         default: {
@@ -124,11 +112,9 @@ describe('getPaymentEnvVars', () => {
                 connectors: {
                   'connector-one': {
                     connectorId: 'conn-001',
-                    credentialProviderName: 'cred-one',
                   },
                   'connector-two': {
                     connectorId: 'conn-002',
-                    credentialProviderName: 'cred-two',
                   },
                 },
               },
@@ -137,18 +123,12 @@ describe('getPaymentEnvVars', () => {
         },
       },
     });
-    mockReadProjectSpec.mockResolvedValue({ payments: [] });
 
     const result = await getPaymentEnvVars();
 
-    // Per-connector vars for both
-    expect(result.AGENTCORE_PAYMENT_MULTI_PAY_CONNECTOR_ONE_CONNECTOR_ID).toBe('conn-001');
-    expect(result.AGENTCORE_PAYMENT_MULTI_PAY_CONNECTOR_ONE_CREDENTIAL_PROVIDER_NAME).toBe('cred-one');
-    expect(result.AGENTCORE_PAYMENT_MULTI_PAY_CONNECTOR_TWO_CONNECTOR_ID).toBe('conn-002');
-    expect(result.AGENTCORE_PAYMENT_MULTI_PAY_CONNECTOR_TWO_CREDENTIAL_PROVIDER_NAME).toBe('cred-two');
-    // Convenience alias points to first connector
     expect(result.AGENTCORE_PAYMENT_MULTI_PAY_CONNECTOR_ID).toBe('conn-001');
-    expect(result.AGENTCORE_PAYMENT_MULTI_PAY_CREDENTIAL_PROVIDER_NAME).toBe('cred-one');
+    expect(result).not.toHaveProperty('AGENTCORE_PAYMENT_MULTI_PAY_CONNECTOR_ONE_CONNECTOR_ID');
+    expect(result).not.toHaveProperty('AGENTCORE_PAYMENT_MULTI_PAY_CONNECTOR_TWO_CONNECTOR_ID');
   });
 
   it('does not inject PROCESS_PAYMENT_ROLE_ARN when it is missing', async () => {
@@ -168,7 +148,6 @@ describe('getPaymentEnvVars', () => {
         },
       },
     });
-    mockReadProjectSpec.mockResolvedValue({ payments: [] });
 
     const result = await getPaymentEnvVars();
 
@@ -199,7 +178,6 @@ describe('getPaymentEnvVars', () => {
         },
       },
     });
-    mockReadProjectSpec.mockResolvedValue({ payments: [] });
 
     const result = await getPaymentEnvVars();
 

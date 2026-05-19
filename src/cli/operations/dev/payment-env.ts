@@ -6,7 +6,6 @@ export async function getPaymentEnvVars(): Promise<Record<string, string>> {
 
   try {
     const deployedState = await configIO.readDeployedState();
-    const projectSpec = await configIO.readProjectSpec().catch(() => null);
 
     // Iterate all targets (not just 'default')
     for (const target of Object.values(deployedState?.targets ?? {})) {
@@ -22,23 +21,10 @@ export async function getPaymentEnvVars(): Promise<Record<string, string>> {
 
         const connectorEntries = Object.entries(payment.connectors ?? {});
 
-        // Per-connector env vars
-        for (const [connName, conn] of connectorEntries) {
-          const connSanitized = connName.toUpperCase().replace(/-/g, '_');
-          envVars[`AGENTCORE_PAYMENT_${sanitized}_${connSanitized}_CONNECTOR_ID`] = conn.connectorId;
-          if (conn.credentialProviderName) {
-            envVars[`AGENTCORE_PAYMENT_${sanitized}_${connSanitized}_CREDENTIAL_PROVIDER_NAME`] =
-              conn.credentialProviderName;
-          }
-        }
-
-        // Convenience: also expose first connector at manager level for single-connector setups
+        // Expose first connector's ID at manager level (matches CDK injection)
         const firstConnector = connectorEntries[0]?.[1];
         if (firstConnector) {
           envVars[`AGENTCORE_PAYMENT_${sanitized}_CONNECTOR_ID`] = firstConnector.connectorId;
-          if (firstConnector.credentialProviderName) {
-            envVars[`AGENTCORE_PAYMENT_${sanitized}_CREDENTIAL_PROVIDER_NAME`] = firstConnector.credentialProviderName;
-          }
         }
 
         // Payment config env vars (parity with CDK stack injection)
@@ -52,11 +38,8 @@ export async function getPaymentEnvVars(): Promise<Record<string, string>> {
           envVars[`AGENTCORE_PAYMENT_${sanitized}_NETWORK_PREFERENCES`] = payment.networkPreferences.join(',');
         }
 
-        // Auth mode from project spec (mirrors CDK injection)
-        const paymentSpec = projectSpec?.payments?.find((p: { name: string }) => p.name === name) as
-          | { authorizerType?: string }
-          | undefined;
-        if (paymentSpec?.authorizerType === 'CUSTOM_JWT') {
+        // Auth mode from deployed state (mirrors CDK injection)
+        if (payment.authorizerType === 'CUSTOM_JWT') {
           envVars[`AGENTCORE_PAYMENT_${sanitized}_AUTH_MODE`] = 'bearer';
         }
       }
