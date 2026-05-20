@@ -113,7 +113,17 @@ def create_payments_plugin(user_id, instrument_id=None, session_id=None):
         config_kwargs["network_preferences_config"] = _network_prefs
 
     if _process_payment_role_arn:
-        config_kwargs["boto3_session"] = _assume_role_session(_process_payment_role_arn)
+        # Only pass boto3_session if SDK supports it (added in bedrock-agentcore >= 1.11).
+        # Older SDKs use the runtime role's default credentials and can still call ProcessPayment
+        # if the runtime role has been granted permission directly.
+        import inspect
+        if "boto3_session" in inspect.signature(AgentCorePaymentsPluginConfig).parameters:
+            config_kwargs["boto3_session"] = _assume_role_session(_process_payment_role_arn)
+        else:
+            logger.warning(
+                "PROCESS_PAYMENT_ROLE_ARN set but bedrock-agentcore SDK does not support boto3_session. "
+                "Upgrade to bedrock-agentcore>=1.11 to enable cross-role payment processing."
+            )
 
     if _auth_mode == "bearer":
         bearer_token = os.getenv("AGENTCORE_BEARER_TOKEN")
