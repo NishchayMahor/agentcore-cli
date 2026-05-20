@@ -546,7 +546,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
         patched.slice(agentCallMatch.index + agentCallMatch[0].length);
 
       // Remove the now-dead cached agent singleton (replaced by per-invocation Agent above)
-      patched = patched.replace(/^_agent = None\n\ndef get_or_create_agent\(\):[\s\S]*?(?=\n\n@|\n\n\n|$)/m, '');
+      patched = patched.replace(/^_agent = None\n\ndef get_or_create_agent\(\):[\s\S]+?return _agent\n/m, '');
     } else {
       const byoAgentPattern = /^(\s*)(agent = Agent\()/m;
       const byoMatch = byoAgentPattern.exec(patched);
