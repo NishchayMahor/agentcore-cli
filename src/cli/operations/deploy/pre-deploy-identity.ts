@@ -270,7 +270,7 @@ export function getAllCredentials(projectSpec: AgentCoreProjectSpec): MissingCre
     }
   }
 
-  for (const payment of projectSpec.payments) {
+  for (const payment of projectSpec.payments ?? []) {
     for (const connector of payment.connectors) {
       if (connector.provider === 'StripePrivy') {
         const vars = computeStripePrivyCredentialEnvVarNames(connector.credentialName);
