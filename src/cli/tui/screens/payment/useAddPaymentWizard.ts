@@ -296,7 +296,11 @@ export function useAddPaymentConnectorWizard(preSelectedManager?: string) {
 
   const setAuthorizationPrivateKey = useCallback(
     (authorizationPrivateKey: string) => {
-      setConfig(c => ({ ...c, authorizationPrivateKey }));
+      // AWS docs ship the key with a `wallet-auth:` prefix — strip it transparently.
+      const cleaned = authorizationPrivateKey.startsWith('wallet-auth:')
+        ? authorizationPrivateKey.slice('wallet-auth:'.length)
+        : authorizationPrivateKey;
+      setConfig(c => ({ ...c, authorizationPrivateKey: cleaned }));
       advanceFrom('authorization-private-key');
     },
     [advanceFrom]

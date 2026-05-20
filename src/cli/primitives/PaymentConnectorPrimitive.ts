@@ -415,7 +415,12 @@ export class PaymentConnectorPrimitive extends BasePrimitive<AddPaymentConnector
 
               // Validate StripePrivy authorizationPrivateKey format (base64-encoded EC P-256 key)
               if (provider === 'StripePrivy') {
-                const trimmedKey = cliOptions.authorizationPrivateKey!.trim();
+                // AWS docs ship the key with a `wallet-auth:` prefix — strip it transparently.
+                let trimmedKey = cliOptions.authorizationPrivateKey!.trim();
+                if (trimmedKey.startsWith('wallet-auth:')) {
+                  trimmedKey = trimmedKey.slice('wallet-auth:'.length);
+                  cliOptions.authorizationPrivateKey = trimmedKey;
+                }
                 const BASE64_REGEX = /^[A-Za-z0-9+/]+=*$/;
                 if (!BASE64_REGEX.test(trimmedKey)) {
                   const error = 'authorizationPrivateKey must be base64-encoded';
