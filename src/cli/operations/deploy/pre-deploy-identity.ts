@@ -250,6 +250,7 @@ export async function getMissingCredentials(
 
 /**
  * Get list of all credentials in the project that need env vars (for manual entry prompt and runtime credential reading).
+ * Covers ApiKey, OAuth2, and Payment connectors.
  */
 export function getAllCredentials(projectSpec: AgentCoreProjectSpec): MissingCredential[] {
   const credentials: MissingCredential[] = [];
@@ -269,7 +270,47 @@ export function getAllCredentials(projectSpec: AgentCoreProjectSpec): MissingCre
     }
   }
 
+  for (const payment of projectSpec.payments) {
+    for (const connector of payment.connectors) {
+      if (connector.provider === 'StripePrivy') {
+        const vars = computeStripePrivyCredentialEnvVarNames(connector.credentialName);
+        credentials.push(
+          { providerName: connector.credentialName, envVarName: vars.appId },
+          { providerName: connector.credentialName, envVarName: vars.appSecret },
+          { providerName: connector.credentialName, envVarName: vars.authorizationPrivateKey },
+          { providerName: connector.credentialName, envVarName: vars.authorizationId }
+        );
+      } else {
+        const vars = computePaymentCredentialEnvVarNames(connector.credentialName);
+        credentials.push(
+          { providerName: connector.credentialName, envVarName: vars.apiKeyId },
+          { providerName: connector.credentialName, envVarName: vars.apiKeySecret },
+          { providerName: connector.credentialName, envVarName: vars.walletSecret }
+        );
+      }
+    }
+  }
+
   return credentials;
+}
+
+/**
+ * Assert that .env.local exists if any credentials require it.
+ * Returns null if file exists or no credentials need it; an error message otherwise.
+ *
+ * The error lists every required env var across ApiKey, OAuth2, and Payment connectors
+ * so the user can populate the file in one shot rather than discovering missing vars
+ * one at a time across separate setup steps.
+ */
+export function assertEnvFileExists(projectSpec: AgentCoreProjectSpec, configBaseDir: string): string | null {
+  const allCredentials = getAllCredentials(projectSpec);
+  if (allCredentials.length === 0) return null;
+
+  const envFilePath = join(configBaseDir, '.env.local');
+  if (existsSync(envFilePath)) return null;
+
+  const varList = allCredentials.map(c => `  ${c.envVarName}`).join('\n');
+  return `agentcore/.env.local not found. Credentials require environment variables.\n\nRequired variables:\n${varList}\n\nTo fix: create agentcore/.env.local with the variables above, or re-run the relevant 'agentcore add' command to enter credentials interactively.`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -450,30 +491,8 @@ export async function setupPaymentCredentialProviders(
     return result;
   }
 
-  const envFilePath = join(configBaseDir, '.env.local');
-  if (!existsSync(envFilePath)) {
-    const expectedVars: string[] = [];
-    for (const payment of projectSpec.payments) {
-      for (const connector of payment.connectors) {
-        if (connector.provider === 'StripePrivy') {
-          const vars = computeStripePrivyCredentialEnvVarNames(connector.credentialName);
-          expectedVars.push(vars.appId, vars.appSecret, vars.authorizationPrivateKey, vars.authorizationId);
-        } else {
-          const vars = computePaymentCredentialEnvVarNames(connector.credentialName);
-          expectedVars.push(vars.apiKeyId, vars.apiKeySecret, vars.walletSecret);
-        }
-      }
-    }
-    const varList =
-      expectedVars.length > 0 ? `\n\nRequired variables:\n${expectedVars.map(v => `  ${v}`).join('\n')}` : '';
-    return {
-      hasErrors: true,
-      errors: [
-        `agentcore/.env.local not found. Payment connectors require credential environment variables.${varList}\n\nTo fix: create agentcore/.env.local with the variables above, or re-run 'agentcore add payment-connector --manager <name>' to enter credentials interactively.`,
-      ],
-      credentialProviders: {},
-    };
-  }
+  // The unified .env.local check runs at the top of the deploy flow (assertEnvFileExists).
+  // By the time we get here, the file exists; per-var validation below catches empty values.
 
   const envVars = await readEnvFile(configBaseDir);
   const envCredentials = SecureCredentials.fromEnvVars(envVars);

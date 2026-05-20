@@ -20,6 +20,7 @@ import {
 import { getErrorMessage } from '../../errors';
 import { ExecLogger } from '../../logging';
 import {
+  assertEnvFileExists,
   bootstrapEnvironment,
   buildCdkProject,
   checkBootstrapNeeded,
@@ -176,6 +177,14 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
 
     // Set up identity providers before CDK synth (CDK needs credential ARNs)
     let identityKmsKeyArn: string | undefined;
+
+    // Unified .env.local existence check across ApiKey, OAuth2, and Payment credentials.
+    // Lists every required env var upfront so the user can populate the file in one shot.
+    const envFileError = assertEnvFileExists(context.projectSpec, configIO.getConfigRoot());
+    if (envFileError) {
+      logger.finalize(false);
+      return { success: false, error: new Error(envFileError), logPath: logger.getRelativeLogPath() };
+    }
 
     // Read runtime credentials from process.env (enables non-interactive deploy with -y)
     const neededCredentials = getAllCredentials(context.projectSpec);

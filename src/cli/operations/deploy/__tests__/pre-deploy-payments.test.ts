@@ -142,41 +142,6 @@ describe('setupPaymentCredentialProviders', () => {
     expect(mockCreatePaymentCredentialProvider).not.toHaveBeenCalled();
   });
 
-  it('returns error when .env.local does not exist', async () => {
-    mockExistsSync.mockReturnValue(false);
-
-    const result = await setupPaymentCredentialProviders({
-      projectSpec: makeCoinbaseSpec() as any,
-      configBaseDir: BASE_DIR,
-      region: REGION,
-    });
-
-    expect(result.hasErrors).toBe(true);
-    expect(result.errors).toHaveLength(1);
-    expect(result.errors[0]).toContain('agentcore/.env.local not found');
-    expect(result.errors[0]).toContain('AGENTCORE_CREDENTIAL_MY_CDP_CRED_API_KEY_ID');
-    expect(result.errors[0]).toContain('AGENTCORE_CREDENTIAL_MY_CDP_CRED_API_KEY_SECRET');
-    expect(result.errors[0]).toContain('AGENTCORE_CREDENTIAL_MY_CDP_CRED_WALLET_SECRET');
-    expect(result.credentialProviders).toEqual({});
-    expect(mockCreatePaymentCredentialProvider).not.toHaveBeenCalled();
-  });
-
-  it('lists all required StripePrivy vars in the missing .env.local error', async () => {
-    mockExistsSync.mockReturnValue(false);
-
-    const result = await setupPaymentCredentialProviders({
-      projectSpec: makeStripePrivySpec() as any,
-      configBaseDir: BASE_DIR,
-      region: REGION,
-    });
-
-    expect(result.hasErrors).toBe(true);
-    expect(result.errors[0]).toContain('AGENTCORE_CREDENTIAL_MY_STRIPE_CRED_APP_ID');
-    expect(result.errors[0]).toContain('AGENTCORE_CREDENTIAL_MY_STRIPE_CRED_APP_SECRET');
-    expect(result.errors[0]).toContain('AGENTCORE_CREDENTIAL_MY_STRIPE_CRED_AUTHORIZATION_PRIVATE_KEY');
-    expect(result.errors[0]).toContain('AGENTCORE_CREDENTIAL_MY_STRIPE_CRED_AUTHORIZATION_ID');
-  });
-
   it('creates a new credential provider when none exists', async () => {
     mockExistsSync.mockReturnValue(true);
     mockReadEnvFile.mockResolvedValue({
