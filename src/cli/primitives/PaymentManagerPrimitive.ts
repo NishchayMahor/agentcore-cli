@@ -47,7 +47,9 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
   readonly label = 'Payment Manager';
   readonly primitiveSchema = PaymentManagerSchema;
 
-  async add(options: AddPaymentManagerOptions): Promise<AddResult<{ managerName: string }>> {
+  async add(
+    options: AddPaymentManagerOptions
+  ): Promise<AddResult<{ managerName: string; skippedRuntimes?: string[] }>> {
     try {
       const project = await this.readProjectSpec();
 
@@ -84,15 +86,24 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
 
       await this.writeProjectSpec(project);
 
-      // Wire payment capability into all agents
+      // Wire payment capability into all agents.
+      // Only Strands runtimes get the auto-wiring today; other frameworks
+      // (LangChain/LangGraph, GoogleADK, OpenAIAgents, VercelAI) do not have
+      // a payments capability shim yet and would have their main.py corrupted
+      // by the Strands-shaped template. Non-Strands runtimes are skipped with
+      // a warning so the user knows they need to wire payments manually.
       const configRoot = findConfigRoot();
+      const skippedRuntimes: string[] = [];
       if (configRoot) {
         for (const runtime of project.runtimes) {
-          this.wirePaymentCapability(configRoot, runtime.codeLocation);
+          const wired = this.wirePaymentCapability(configRoot, runtime.codeLocation);
+          if (!wired) {
+            skippedRuntimes.push(runtime.name);
+          }
         }
       }
 
-      return { success: true, managerName: options.name };
+      return { success: true, managerName: options.name, skippedRuntimes };
     } catch (err) {
       return { success: false, error: toError(err) };
     }
@@ -359,7 +370,16 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
                 console.log(JSON.stringify(serializeResult(result)));
               } else if (result.success) {
                 console.log(`Added payment manager '${result.managerName}'`);
-                console.log(`\nPayment capability code has been added to your agent(s).`);
+                if (result.skippedRuntimes && result.skippedRuntimes.length > 0) {
+                  console.warn(
+                    `\nWarning: payment capability auto-wiring skipped for non-Strands runtime(s): ${result.skippedRuntimes.join(', ')}.`
+                  );
+                  console.warn(
+                    `Payments are only auto-wired into Strands agents today. You will need to wire payment plugins manually for these runtimes.`
+                  );
+                } else {
+                  console.log(`\nPayment capability code has been added to your agent(s).`);
+                }
                 console.log(
                   `Add a payment connector with \`agentcore add payment-connector --manager ${result.managerName}\``
                 );
@@ -482,15 +502,30 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
    * handled by the Handlebars template for new agents. For existing agents,
    * the user must manually update their entrypoint to use the factory pattern.
    */
-  private wirePaymentCapability(configRoot: string, codeLocation: string): void {
+  private wirePaymentCapability(configRoot: string, codeLocation: string): boolean {
     const projectRoot = dirname(configRoot);
     const agentDir = resolve(projectRoot, codeLocation);
     const capDir = join(agentDir, 'capabilities', 'payments');
 
-    if (existsSync(join(capDir, 'payments.py'))) return;
+    if (existsSync(join(capDir, 'payments.py'))) return true;
+
+    const mainPath = join(agentDir, 'main.py');
+    if (!existsSync(mainPath)) return false;
+
+    const main = readFileSync(mainPath, 'utf-8');
+
+    // Only Strands templates have a payments capability shim today. The
+    // shim's plugin pattern (Agent(plugins=[...])) is Strands-specific and
+    // would not work for LangChain/LangGraph, GoogleADK, OpenAIAgents, etc.
+    // Detect by import signature — the unrendered Handlebars template still
+    // contains "from strands import" so this works pre- and post-render.
+    const isStrandsAgent = /^from strands(\.|\s)/m.test(main) || main.includes('from strands import');
+    if (!isStrandsAgent) {
+      return false;
+    }
 
     const templateDir = getTemplatePath('python', 'http', 'strands', 'capabilities', 'payments');
-    if (!existsSync(templateDir)) return;
+    if (!existsSync(templateDir)) return false;
 
     mkdirSync(capDir, { recursive: true });
     copyFileSync(join(templateDir, 'payments.py'), join(capDir, 'payments.py'));
@@ -498,12 +533,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
     if (!existsSync(initPath)) writeFileSync(initPath, '');
     const parentInit = join(agentDir, 'capabilities', '__init__.py');
     if (!existsSync(parentInit)) writeFileSync(parentInit, '');
-
-    const mainPath = join(agentDir, 'main.py');
-    if (!existsSync(mainPath)) return;
-
-    const main = readFileSync(mainPath, 'utf-8');
-    if (main.includes('create_payments_plugin')) return;
+    if (main.includes('create_payments_plugin')) return true;
 
     const importLine = 'from capabilities.payments.payments import create_payments_plugin, PAYMENT_SYSTEM_PROMPT';
 
@@ -568,5 +598,6 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
     }
 
     writeFileSync(mainPath, patched);
+    return true;
   }
 }

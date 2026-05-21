@@ -294,7 +294,7 @@ describe('wirePaymentCapability (via PaymentManagerPrimitive.add)', () => {
   // Test 3 – Minimal agent: no known pattern
   // =========================================================================
   describe('minimal agent with neither get_or_create_agent nor Agent() pattern', () => {
-    const minimalMain = ['def h(e, c): pass'].join('\n');
+    const minimalMain = ['from strands import Agent', '', 'def h(e, c): pass'].join('\n');
 
     beforeEach(() => {
       mockExistsSync.mockImplementation((p: string) => {
@@ -418,10 +418,13 @@ describe('wirePaymentCapability (via PaymentManagerPrimitive.add)', () => {
       mockExistsSync.mockImplementation((p: string) => {
         if (p === TEMPLATE_DIR) return true;
         if (p === PAYMENTS_PY_DEST) return false;
-        if (p === MAIN_PY) return false; // no main.py → skip patching
+        if (p === MAIN_PY) return true;
         return false;
       });
-      mockReadFileSync.mockReturnValue('');
+      // Strands main.py — passes the framework gate; pattern doesn't match
+      // either get_or_create or Agent() so file write is skipped, but cap dir
+      // setup still runs.
+      mockReadFileSync.mockReturnValue('from strands import Agent\n\ndef h(e, c): pass\n');
     });
 
     it('creates capabilities/payments/ directory with recursive flag', async () => {
@@ -458,9 +461,11 @@ describe('wirePaymentCapability (via PaymentManagerPrimitive.add)', () => {
       mockExistsSync.mockImplementation((p: string) => {
         if (p === TEMPLATE_DIR) return true;
         if (p === PAYMENTS_PY_DEST) return false;
-        if (p === MAIN_PY) return false;
+        if (p === MAIN_PY) return true;
         return false; // init files absent
       });
+      // Strands main.py to pass the framework gate
+      mockReadFileSync.mockReturnValue('from strands import Agent\n\ndef h(e, c): pass\n');
     });
 
     it('creates capabilities/payments/__init__.py when absent', async () => {
@@ -479,11 +484,12 @@ describe('wirePaymentCapability (via PaymentManagerPrimitive.add)', () => {
       mockExistsSync.mockImplementation((p: string) => {
         if (p === TEMPLATE_DIR) return true;
         if (p === PAYMENTS_PY_DEST) return false;
-        if (p === MAIN_PY) return false;
+        if (p === MAIN_PY) return true;
         if (p === CAP_INIT) return true; // already exists
         if (p === PARENT_INIT) return true; // already exists
         return false;
       });
+      mockReadFileSync.mockReturnValue('from strands import Agent\n\ndef h(e, c): pass\n');
 
       await callAdd(primitive, makeProject(CODE_LOCATION));
 
@@ -539,24 +545,141 @@ describe('wirePaymentCapability (via PaymentManagerPrimitive.add)', () => {
       expect(between).toBe('\n');
     });
 
-    it('prepends import at top of file when there are no existing imports', async () => {
-      const noImports = ['def handler(event, context):', '    return {}'].join('\n');
+    // Note: the "no existing imports" case is no longer reachable since
+    // wirePaymentCapability requires `from strands import` to detect the
+    // framework before wiring. A main.py with zero imports cannot be a
+    // Strands template and is correctly skipped by the framework gate
+    // (covered by the framework-gate tests below).
+  });
 
+  // =========================================================================
+  // Test 8 – Framework gate: skip non-Strands runtimes
+  // =========================================================================
+  describe('framework gate (non-Strands runtimes)', () => {
+    /**
+     * Each fixture is a snippet from one of the templates we ship. The
+     * shared expectation is the same for all: when main.py is NOT a Strands
+     * agent, wirePaymentCapability must NOT touch the filesystem at all
+     * (no cap dir, no payments.py copy, no main.py rewrite). The success
+     * result still returns true and lists the runtime name in skippedRuntimes.
+     */
+    const fixtures: { framework: string; main: string }[] = [
+      {
+        framework: 'LangChain_LangGraph',
+        main: [
+          'import os',
+          'from langchain_core.messages import HumanMessage',
+          'from langgraph.prebuilt import create_react_agent',
+          'from bedrock_agentcore.runtime import BedrockAgentCoreApp',
+          '',
+          'app = BedrockAgentCoreApp()',
+          '',
+          '@app.entrypoint',
+          'async def invoke(payload, context):',
+          '    pass',
+        ].join('\n'),
+      },
+      {
+        framework: 'GoogleADK',
+        main: [
+          'import os',
+          'from google.adk.agents import Agent',
+          'from google.adk.runners import Runner',
+          'from bedrock_agentcore.runtime import BedrockAgentCoreApp',
+          '',
+          'app = BedrockAgentCoreApp()',
+        ].join('\n'),
+      },
+      {
+        framework: 'OpenAIAgents',
+        main: [
+          'import os',
+          'from agents import Agent, Runner',
+          'from bedrock_agentcore.runtime import BedrockAgentCoreApp',
+          '',
+          'app = BedrockAgentCoreApp()',
+        ].join('\n'),
+      },
+      {
+        framework: 'AutoGen',
+        main: [
+          'import os',
+          'from autogen_agentchat.agents import AssistantAgent',
+          'from bedrock_agentcore.runtime import BedrockAgentCoreApp',
+          '',
+          'app = BedrockAgentCoreApp()',
+        ].join('\n'),
+      },
+    ];
+
+    for (const fixture of fixtures) {
+      it(`does not wire payments into ${fixture.framework} main.py`, async () => {
+        mockExistsSync.mockImplementation((p: string) => {
+          if (p === TEMPLATE_DIR) return true;
+          if (p === PAYMENTS_PY_DEST) return false;
+          if (p === MAIN_PY) return true;
+          return false;
+        });
+        mockReadFileSync.mockReturnValue(fixture.main);
+
+        const result = await callAdd(primitive, makeProject(CODE_LOCATION));
+
+        // add() still succeeds — the manager goes into agentcore.json
+        expect(result.success).toBe(true);
+
+        // No filesystem mutations to the agent's source tree
+        expect(mockMkdirSync).not.toHaveBeenCalled();
+        expect(mockCopyFileSync).not.toHaveBeenCalled();
+        const mainPyWrite = mockWriteFileSync.mock.calls.find((c: unknown[]) => (c[0] as string) === MAIN_PY);
+        expect(mainPyWrite).toBeUndefined();
+        const capInitWrite = mockWriteFileSync.mock.calls.find(
+          (c: unknown[]) => (c[0] as string) === CAP_INIT || (c[0] as string) === PARENT_INIT
+        );
+        expect(capInitWrite).toBeUndefined();
+
+        // Runtime name surfaced for the CLI to warn the user
+        if (result.success) {
+          expect(result.skippedRuntimes).toContain('my-agent');
+        }
+      });
+    }
+
+    it('skips wiring when main.py is missing entirely (cannot detect framework)', async () => {
+      mockExistsSync.mockImplementation((p: string) => {
+        if (p === TEMPLATE_DIR) return true;
+        if (p === PAYMENTS_PY_DEST) return false;
+        if (p === MAIN_PY) return false;
+        return false;
+      });
+
+      const result = await callAdd(primitive, makeProject(CODE_LOCATION));
+
+      expect(result.success).toBe(true);
+      expect(mockMkdirSync).not.toHaveBeenCalled();
+      expect(mockCopyFileSync).not.toHaveBeenCalled();
+      if (result.success) {
+        expect(result.skippedRuntimes).toContain('my-agent');
+      }
+    });
+
+    it('still wires when "from strands" appears in a Strands-typed main.py', async () => {
+      const strandsMain = ['from strands import Agent', '', '@app.entrypoint', 'def h(p, c):', '    pass'].join('\n');
       mockExistsSync.mockImplementation((p: string) => {
         if (p === TEMPLATE_DIR) return true;
         if (p === PAYMENTS_PY_DEST) return false;
         if (p === MAIN_PY) return true;
         return false;
       });
-      mockReadFileSync.mockReturnValue(noImports);
+      mockReadFileSync.mockReturnValue(strandsMain);
 
-      await callAdd(primitive, makeProject(CODE_LOCATION));
+      const result = await callAdd(primitive, makeProject(CODE_LOCATION));
 
-      const written: string = mockWriteFileSync.mock.calls.find(
-        (c: unknown[]) => (c[0] as string) === MAIN_PY
-      )![1] as string;
-
-      expect(written.startsWith('from capabilities.payments.payments import create_payments_plugin')).toBe(true);
+      expect(result.success).toBe(true);
+      expect(mockMkdirSync).toHaveBeenCalledWith(CAP_DIR, { recursive: true });
+      expect(mockCopyFileSync).toHaveBeenCalledWith(PAYMENTS_PY_SRC, PAYMENTS_PY_DEST);
+      if (result.success) {
+        expect(result.skippedRuntimes).toEqual([]);
+      }
     });
   });
 });
