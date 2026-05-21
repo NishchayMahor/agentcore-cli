@@ -63,8 +63,12 @@ vi.mock('../../templates/templateRoot', () => ({
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Minimal valid AgentCoreProjectSpec with one runtime at the given codeLocation */
-function makeProject(codeLocation: string): AgentCoreProjectSpec {
+/**
+ * Minimal valid AgentCoreProjectSpec with one runtime at the given codeLocation.
+ * Defaults to a Python HTTP runtime so the payment-eligibility gate accepts it.
+ * Tests that need to exercise the gate's reject path can pass overrides.
+ */
+function makeProject(codeLocation: string, runtimeOverrides: Record<string, unknown> = {}): AgentCoreProjectSpec {
   return {
     name: 'test-project',
     version: 1,
@@ -73,8 +77,9 @@ function makeProject(codeLocation: string): AgentCoreProjectSpec {
       {
         name: 'my-agent',
         build: 'CodeZip' as const,
-        entrypoint: 'main.handler' as any,
+        entrypoint: 'main.py:handler' as any,
         codeLocation: codeLocation as any,
+        ...runtimeOverrides,
       },
     ],
     memories: [],
@@ -201,7 +206,7 @@ describe('wirePaymentCapability (via PaymentManagerPrimitive.add)', () => {
       expect(written).toContain('from capabilities.payments.payments import create_payments_plugin');
     });
 
-    it('inserts the import after the last existing import line', async () => {
+    it('inserts the import near the top of the file (before any function or class definition)', async () => {
       const result = await callAdd(primitive, makeProject(CODE_LOCATION));
       expect(result.success).toBe(true);
 
@@ -209,11 +214,14 @@ describe('wirePaymentCapability (via PaymentManagerPrimitive.add)', () => {
         (c: unknown[]) => (c[0] as string) === MAIN_PY
       )![1] as string;
 
-      // 'from strands import Agent, tool' is the last import; new import comes after it
-      const strandsPos = written.indexOf('from strands import Agent, tool');
+      // The payment import is inserted at the top after any docstring /
+      // `from __future__` block. It must land BEFORE the first function /
+      // entrypoint definition. (Note the cached `_agent = None` line is
+      // removed by the singleton-removal pass, so we anchor on @app.entrypoint.)
       const pluginImportPos = written.indexOf('from capabilities.payments.payments import create_payments_plugin');
-      expect(strandsPos).toBeGreaterThanOrEqual(0);
-      expect(pluginImportPos).toBeGreaterThan(strandsPos);
+      const entrypointPos = written.indexOf('@app.entrypoint');
+      expect(pluginImportPos).toBeGreaterThanOrEqual(0);
+      expect(entrypointPos).toBeGreaterThan(pluginImportPos);
     });
   });
 
@@ -504,7 +512,7 @@ describe('wirePaymentCapability (via PaymentManagerPrimitive.add)', () => {
   // Test 7 – Import line inserted at the correct position
   // =========================================================================
   describe('import line position', () => {
-    it('inserts after the last import when multiple imports exist', async () => {
+    it('inserts at the top of the file regardless of existing imports', async () => {
       const main = [
         'import os',
         'import logging',
@@ -532,17 +540,241 @@ describe('wirePaymentCapability (via PaymentManagerPrimitive.add)', () => {
         (c: unknown[]) => (c[0] as string) === MAIN_PY
       )![1] as string;
 
-      const lastOriginalImport = 'from bedrock_agentcore.runtime import BedrockAgentCoreApp';
       const pluginImport = 'from capabilities.payments.payments import create_payments_plugin';
+      const firstUserImport = 'import os';
 
-      const lastImportPos = written.indexOf(lastOriginalImport);
+      // Import lands at the very top of the file (no docstring / __future__
+      // here), BEFORE any user-level import. This is intentional: trying to
+      // splice into the middle of a possibly multi-line import block is the
+      // bug R-13-1 was filed against.
       const pluginImportPos = written.indexOf(pluginImport);
+      const firstUserImportPos = written.indexOf(firstUserImport);
+      expect(pluginImportPos).toBe(0);
+      expect(firstUserImportPos).toBeGreaterThan(pluginImportPos);
+    });
 
-      // Import lands immediately after the last existing import
-      expect(pluginImportPos).toBeGreaterThan(lastImportPos);
-      // Nothing but a newline separates them
-      const between = written.slice(lastImportPos + lastOriginalImport.length, pluginImportPos);
-      expect(between).toBe('\n');
+    it('handles parenthesised multi-line `from x import (...)` blocks without splicing', async () => {
+      // The pre-fix bug (R-13-1): a multi-line parenthesised import would have
+      // its first physical line picked up by the regex, then the payment
+      // import was inserted INSIDE the still-open parentheses, producing a
+      // SyntaxError. After R-13-1 we never insert mid-import.
+      const main = [
+        'from strands import (',
+        '    Agent,',
+        '    tool,',
+        '    HookProvider,',
+        ')',
+        '',
+        '@app.entrypoint',
+        'async def invoke(payload, context):',
+        '    pass',
+      ].join('\n');
+      mockExistsSync.mockImplementation((p: string) => {
+        if (p === TEMPLATE_DIR) return true;
+        if (p === PAYMENTS_PY_DEST) return false;
+        if (p === MAIN_PY) return true;
+        return false;
+      });
+      mockReadFileSync.mockReturnValue(main);
+
+      await callAdd(primitive, makeProject(CODE_LOCATION));
+      const written: string = mockWriteFileSync.mock.calls.find(
+        (c: unknown[]) => (c[0] as string) === MAIN_PY
+      )![1] as string;
+
+      // The parenthesised block must remain intact; no insertion inside it.
+      expect(written).toContain('from strands import (\n    Agent,\n    tool,\n    HookProvider,\n)');
+      // Payment import is at the top, before the strands block.
+      const pluginPos = written.indexOf('from capabilities.payments.payments import create_payments_plugin');
+      const strandsPos = written.indexOf('from strands import (');
+      expect(pluginPos).toBe(0);
+      expect(strandsPos).toBeGreaterThan(pluginPos);
+    });
+
+    it('handles `agent = get_or_create_agent()` with a trailing `# type: ignore` comment', async () => {
+      // R-13-2: prior regex required `\s*$` after the call which excluded
+      // any trailing comment. PEP-484-style `# type: ignore` is common.
+      const main = [
+        'from strands import Agent',
+        '',
+        '_agent = None',
+        '',
+        'def get_or_create_agent():',
+        '    global _agent',
+        '    if _agent is None:',
+        '        _agent = Agent(model=load_model(), tools=tools)',
+        '    return _agent',
+        '',
+        '@app.entrypoint',
+        'async def invoke(payload, context):',
+        '    agent = get_or_create_agent()  # type: ignore',
+        '    pass',
+      ].join('\n');
+      mockExistsSync.mockImplementation((p: string) => {
+        if (p === TEMPLATE_DIR) return true;
+        if (p === PAYMENTS_PY_DEST) return false;
+        if (p === MAIN_PY) return true;
+        return false;
+      });
+      mockReadFileSync.mockReturnValue(main);
+
+      await callAdd(primitive, makeProject(CODE_LOCATION));
+      const written: string = mockWriteFileSync.mock.calls.find(
+        (c: unknown[]) => (c[0] as string) === MAIN_PY
+      )![1] as string;
+
+      // Original call site is replaced (with or without the comment) and the
+      // plugin block is injected.
+      expect(written).not.toContain('agent = get_or_create_agent()  # type: ignore');
+      expect(written).toContain('payments_plugin = create_payments_plugin');
+      expect(written).toContain('agent = Agent(');
+    });
+
+    it('handles `_agent: Agent | None = None` (typed annotation form) when removing the singleton', async () => {
+      const main = [
+        'from strands import Agent',
+        '',
+        '_agent: "Agent | None" = None',
+        '',
+        'def get_or_create_agent():',
+        '    global _agent',
+        '    if _agent is None:',
+        '        _agent = Agent(model=load_model(), tools=tools)',
+        '    return _agent',
+        '',
+        '@app.entrypoint',
+        'async def invoke(payload, context):',
+        '    agent = get_or_create_agent()',
+        '    pass',
+      ].join('\n');
+      mockExistsSync.mockImplementation((p: string) => {
+        if (p === TEMPLATE_DIR) return true;
+        if (p === PAYMENTS_PY_DEST) return false;
+        if (p === MAIN_PY) return true;
+        return false;
+      });
+      mockReadFileSync.mockReturnValue(main);
+
+      await callAdd(primitive, makeProject(CODE_LOCATION));
+      const written: string = mockWriteFileSync.mock.calls.find(
+        (c: unknown[]) => (c[0] as string) === MAIN_PY
+      )![1] as string;
+
+      // The annotated singleton must be removed alongside its function — not
+      // left orphaned at module scope.
+      expect(written).not.toContain('_agent: "Agent | None" = None');
+      expect(written).not.toContain('def get_or_create_agent');
+    });
+
+    it('aborts (throws) if call-site replaced but singleton has unrecognised shape', async () => {
+      // Hand-crafted main where `agent = get_or_create_agent()` matches but the
+      // singleton uses a shape we cannot parse — emit a clean error rather than
+      // ship corrupted code.
+      const main = [
+        'from strands import Agent',
+        '',
+        // Lambda-style singleton — not the recognised `_agent = None` shape.
+        '_agent = (lambda: None)()',
+        '',
+        'def get_or_create_agent():',
+        '    return _agent',
+        '',
+        '@app.entrypoint',
+        'async def invoke(payload, context):',
+        '    agent = get_or_create_agent()',
+        '    pass',
+      ].join('\n');
+      mockExistsSync.mockImplementation((p: string) => {
+        if (p === TEMPLATE_DIR) return true;
+        if (p === PAYMENTS_PY_DEST) return false;
+        if (p === MAIN_PY) return true;
+        return false;
+      });
+      mockReadFileSync.mockReturnValue(main);
+
+      const result = await callAdd(primitive, makeProject(CODE_LOCATION));
+      // The add call surfaces the error; we want a clean failure, not silent
+      // corruption.
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.message).toContain('main.py');
+      }
+    });
+
+    it('S-02-1: re-add after remove still patches main.py when payments.py already exists', async () => {
+      // Simulate a re-add where capabilities/payments/payments.py was left
+      // behind by the previous add (remove() does not delete it). main.py
+      // does NOT yet contain `create_payments_plugin` — must still be patched.
+      const main = [
+        'from strands import Agent',
+        '',
+        '_agent = None',
+        '',
+        'def get_or_create_agent():',
+        '    global _agent',
+        '    if _agent is None:',
+        '        _agent = Agent(model=load_model(), tools=tools)',
+        '    return _agent',
+        '',
+        '@app.entrypoint',
+        'async def invoke(payload, context):',
+        '    agent = get_or_create_agent()',
+        '    pass',
+      ].join('\n');
+      mockExistsSync.mockImplementation((p: string) => {
+        if (p === TEMPLATE_DIR) return true;
+        if (p === PAYMENTS_PY_DEST) return true; // left behind from prior add
+        if (p === MAIN_PY) return true;
+        return false;
+      });
+      mockReadFileSync.mockReturnValue(main);
+
+      await callAdd(primitive, makeProject(CODE_LOCATION));
+
+      const written: string = mockWriteFileSync.mock.calls.find(
+        (c: unknown[]) => (c[0] as string) === MAIN_PY
+      )![1] as string;
+      // main.py was patched even though payments.py was already present.
+      expect(written).toContain('create_payments_plugin');
+      expect(written).toContain('payments_plugin = create_payments_plugin');
+      // payments.py was NOT re-copied (idempotency on the file).
+      expect(mockCopyFileSync).not.toHaveBeenCalled();
+    });
+
+    it('inserts after a module docstring and `from __future__` block', async () => {
+      const main = [
+        '"""Module docstring."""',
+        'from __future__ import annotations',
+        '',
+        'from strands import Agent',
+        '',
+        '@app.entrypoint',
+        'async def invoke(payload, context):',
+        '    pass',
+      ].join('\n');
+      mockExistsSync.mockImplementation((p: string) => {
+        if (p === TEMPLATE_DIR) return true;
+        if (p === PAYMENTS_PY_DEST) return false;
+        if (p === MAIN_PY) return true;
+        return false;
+      });
+      mockReadFileSync.mockReturnValue(main);
+
+      await callAdd(primitive, makeProject(CODE_LOCATION));
+      const written: string = mockWriteFileSync.mock.calls.find(
+        (c: unknown[]) => (c[0] as string) === MAIN_PY
+      )![1] as string;
+
+      const docstringPos = written.indexOf('"""Module docstring."""');
+      const futurePos = written.indexOf('from __future__ import annotations');
+      const pluginPos = written.indexOf('from capabilities.payments.payments import create_payments_plugin');
+      // Docstring and __future__ must remain before the new import.
+      expect(docstringPos).toBe(0);
+      expect(futurePos).toBeLessThan(pluginPos);
+      // Payment import lands BEFORE the user's `from strands import` (which
+      // is fine — Python doesn't care about the order of regular imports).
+      const strandsPos = written.indexOf('from strands import Agent');
+      expect(pluginPos).toBeLessThan(strandsPos);
     });
 
     // Note: the "no existing imports" case is no longer reachable since

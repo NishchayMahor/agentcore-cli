@@ -14,10 +14,89 @@ import { requireTTY } from '../tui/guards/tty';
 import { BasePrimitive } from './BasePrimitive';
 import { SOURCE_CODE_NOTE } from './constants';
 import { computePaymentCredentialEnvVarNames, computeStripePrivyCredentialEnvVarNames } from './credential-utils';
+import { isPaymentEligibleRuntime } from './payment-eligible';
 import type { AddResult, AddScreenComponent, RemovableResource } from './types';
 import type { Command } from '@commander-js/extra-typings';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+
+/**
+ * Find a safe character offset for inserting a top-level Python import.
+ *
+ * Python requires `from __future__ import ...` to appear before any other
+ * imports. A module-level docstring (if present) must appear before any
+ * import. This helper returns the offset just AFTER:
+ *   - any leading shebang / encoding cookie,
+ *   - an optional module docstring (`""" ... """` or `''' ... '''`),
+ *   - all `from __future__ import ...` lines (single- or multi-line).
+ *
+ * Inserting at this offset is safe regardless of how the user has formatted
+ * the rest of their imports (parenthesised multi-line, conditional imports,
+ * etc.) — we never splice into the middle of an existing import statement.
+ */
+export function computeImportInsertionPoint(source: string): number {
+  let pos = 0;
+  const len = source.length;
+
+  // Skip BOM, shebang, leading blank/comment-only lines, and a module docstring.
+  // We walk line-by-line; any non-blank, non-shebang, non-comment, non-docstring
+  // line ends the prelude.
+  while (pos < len) {
+    // Skip blank lines.
+    if (source[pos] === '\n') {
+      pos++;
+      continue;
+    }
+    // Read one line.
+    const lineEnd = source.indexOf('\n', pos);
+    const lineEndPos = lineEnd === -1 ? len : lineEnd;
+    const line = source.slice(pos, lineEndPos);
+    const trimmed = line.trim();
+
+    // Shebang or encoding cookie or comment — skip the line.
+    if (trimmed.startsWith('#')) {
+      pos = lineEndPos + 1;
+      continue;
+    }
+
+    // Module docstring? Match a triple-quoted string at the start of the line.
+    if (/^("""|''')/.test(trimmed)) {
+      const quote = trimmed.startsWith('"""') ? '"""' : "'''";
+      // Single-line docstring.
+      const restOfLine = trimmed.slice(3);
+      if (restOfLine.endsWith(quote) && restOfLine.length >= 3) {
+        pos = lineEndPos + 1;
+        continue;
+      }
+      // Multi-line docstring — find the closing quote.
+      const closeIdx = source.indexOf(quote, pos + 3);
+      if (closeIdx === -1) break;
+      const afterClose = source.indexOf('\n', closeIdx + 3);
+      pos = afterClose === -1 ? len : afterClose + 1;
+      continue;
+    }
+
+    // `from __future__ import ...` — skip past the entire (possibly multi-line) statement.
+    if (/^from __future__ import\b/.test(trimmed)) {
+      // Multi-line parenthesised form: keep advancing until parens balance.
+      const openParen = line.indexOf('(');
+      if (openParen !== -1 && !line.includes(')', openParen)) {
+        const closeParen = source.indexOf(')', pos);
+        if (closeParen === -1) break;
+        const afterClose = source.indexOf('\n', closeParen);
+        pos = afterClose === -1 ? len : afterClose + 1;
+      } else {
+        pos = lineEndPos + 1;
+      }
+      continue;
+    }
+
+    // Anything else — we're past the prelude. Insert here.
+    break;
+  }
+
+  return pos;
+}
 
 /**
  * Options for adding a payment manager resource.
@@ -87,15 +166,20 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
       await this.writeProjectSpec(project);
 
       // Wire payment capability into all agents.
-      // Only Strands runtimes get the auto-wiring today; other frameworks
-      // (LangChain/LangGraph, GoogleADK, OpenAIAgents, VercelAI) do not have
-      // a payments capability shim yet and would have their main.py corrupted
-      // by the Strands-shaped template. Non-Strands runtimes are skipped with
-      // a warning so the user knows they need to wire payments manually.
+      // Payments today only ships a runtime shim for Python Strands HTTP agents.
+      // Skip everything else (TypeScript runtimes, MCP/A2A/AGUI protocols,
+      // non-Strands Python frameworks) — those would either no-op or have
+      // their main.py corrupted by the Strands-shaped template. The runtime
+      // name is collected so the CLI can warn the user that payments must be
+      // wired manually for those runtimes.
       const configRoot = findConfigRoot();
       const skippedRuntimes: string[] = [];
       if (configRoot) {
         for (const runtime of project.runtimes) {
+          if (!isPaymentEligibleRuntime(runtime)) {
+            skippedRuntimes.push(runtime.name);
+            continue;
+          }
           const wired = this.wirePaymentCapability(configRoot, runtime.codeLocation);
           if (!wired) {
             skippedRuntimes.push(runtime.name);
@@ -507,8 +591,6 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
     const agentDir = resolve(projectRoot, codeLocation);
     const capDir = join(agentDir, 'capabilities', 'payments');
 
-    if (existsSync(join(capDir, 'payments.py'))) return true;
-
     const mainPath = join(agentDir, 'main.py');
     if (!existsSync(mainPath)) return false;
 
@@ -527,34 +609,46 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
     const templateDir = getTemplatePath('python', 'http', 'strands', 'capabilities', 'payments');
     if (!existsSync(templateDir)) return false;
 
-    mkdirSync(capDir, { recursive: true });
-    copyFileSync(join(templateDir, 'payments.py'), join(capDir, 'payments.py'));
+    // Drop the capability files into the agent. Idempotent: skipped if
+    // payments.py already exists (e.g. user is re-adding after remove).
+    if (!existsSync(join(capDir, 'payments.py'))) {
+      mkdirSync(capDir, { recursive: true });
+      copyFileSync(join(templateDir, 'payments.py'), join(capDir, 'payments.py'));
+    }
     const initPath = join(capDir, '__init__.py');
     if (!existsSync(initPath)) writeFileSync(initPath, '');
     const parentInit = join(agentDir, 'capabilities', '__init__.py');
     if (!existsSync(parentInit)) writeFileSync(parentInit, '');
+
+    // Idempotency check: if main.py already imports the plugin factory, the
+    // file has been patched in a prior add — leave it alone.
     if (main.includes('create_payments_plugin')) return true;
 
     const importLine = 'from capabilities.payments.payments import create_payments_plugin, PAYMENT_SYSTEM_PROMPT';
 
     let patched = main;
 
-    // 1. Add import after last import line
-    const lastImportMatch = [...main.matchAll(/^(?:from|import) .+$/gm)].pop();
-    if (lastImportMatch?.index !== undefined) {
-      const insertPos = lastImportMatch.index + lastImportMatch[0].length;
-      patched = patched.slice(0, insertPos) + '\n' + importLine + patched.slice(insertPos);
-    } else {
-      patched = importLine + '\n' + patched;
-    }
+    // 1. Insert the payment import near the top of the file (after any module
+    //    docstring and `from __future__` imports — Python requires those to
+    //    come first). This avoids the brittle "find the last import" approach,
+    //    which could splice the new import into the middle of a parenthesised
+    //    multi-line import block and produce a SyntaxError.
+    const insertPos = computeImportInsertionPoint(patched);
+    patched = patched.slice(0, insertPos) + importLine + '\n' + patched.slice(insertPos);
 
     // 2. Replace "agent = get_or_create_agent()" with per-invocation agent + plugin creation
     //    The cached agent pattern can't work with per-invocation plugins because
     //    plugins are scoped to a request (different user_id/instrument_id/session_id).
-    const agentCallPattern = /^([^\S\n]*)agent = get_or_create_agent\(\)\s*$/m;
+    //    Allow optional trailing comments (e.g. `# type: ignore`).
+    const agentCallPattern = /^([^\S\n]*)agent = get_or_create_agent\(\)[ \t]*(#[^\n]*)?$/m;
     const agentCallMatch = agentCallPattern.exec(patched);
     if (agentCallMatch) {
       const indent = agentCallMatch[1];
+      // Preserve config-bundle wiring: if the file already imports
+      // ConfigBundleHook, the existing Agent() must have used it; emit
+      // hooks=[...] alongside the new plugins=[...] so we don't silently
+      // regress that feature when the user adds payments.
+      const usesConfigBundle = /\bConfigBundleHook\b/.test(patched);
       const replacement = [
         `${indent}# Payment plugin (per-invocation — different user/instrument/session per request)`,
         `${indent}user_id = payload.get("user_id") or getattr(context, "user_id", "default-user")`,
@@ -568,6 +662,7 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
         `${indent}    system_prompt=DEFAULT_SYSTEM_PROMPT + PAYMENT_SYSTEM_PROMPT,`,
         `${indent}    tools=tools,`,
         `${indent}    plugins=plugins,`,
+        ...(usesConfigBundle ? [`${indent}    hooks=[ConfigBundleHook()],`] : []),
         `${indent})`,
       ].join('\n');
       patched =
@@ -575,8 +670,23 @@ export class PaymentManagerPrimitive extends BasePrimitive<AddPaymentManagerOpti
         replacement +
         patched.slice(agentCallMatch.index + agentCallMatch[0].length);
 
-      // Remove the now-dead cached agent singleton (replaced by per-invocation Agent above)
-      patched = patched.replace(/^_agent = None\n\ndef get_or_create_agent\(\):[\s\S]+?return _agent\n/m, '');
+      // Remove the now-dead cached agent singleton (replaced by per-invocation Agent above).
+      // Allow typed annotation form (`_agent: Agent | None = None`) and one-or-more blank
+      // lines before `def get_or_create_agent():` (PEP-8 permits two blank lines).
+      const singletonPattern =
+        /^_agent(?:\s*:[^=\n]+)?\s*=\s*None\n\n+def get_or_create_agent\(\):[\s\S]+?return _agent\n/m;
+      const before = patched;
+      patched = patched.replace(singletonPattern, '');
+      if (patched === before) {
+        // Call site replaced but singleton not — abort with a clean error
+        // rather than ship a corrupted main.py with a dead `_agent = None`
+        // and an orphaned `get_or_create_agent` definition.
+        throw new Error(
+          `Could not safely auto-wire payments into ${mainPath}: the agent= call was replaced ` +
+            `but the cached \`_agent\` / \`get_or_create_agent\` definition has an unrecognised shape. ` +
+            `Edit main.py manually — see docs/payments.md for the expected pattern.`
+        );
+      }
     } else {
       const byoAgentPattern = /^(\s*)(agent = Agent\()/m;
       const byoMatch = byoAgentPattern.exec(patched);

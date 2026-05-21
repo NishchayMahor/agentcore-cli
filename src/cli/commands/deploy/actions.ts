@@ -558,7 +558,25 @@ export async function handleDeploy(options: ValidatedDeployOptions): Promise<Dep
       runtimeEndpoints,
       payments,
     });
-    await configIO.writeDeployedState(deployedState);
+    // CFN succeeded by this point — failing to persist deployed-state.json
+    // would leave AWS resources without a local pointer for teardown. Surface
+    // a recovery message that names the stack + region so the user can
+    // either teardown manually or re-run `agentcore status` once the local
+    // I/O issue is resolved.
+    try {
+      await configIO.writeDeployedState(deployedState);
+    } catch (writeErr) {
+      const msg = writeErr instanceof Error ? writeErr.message : String(writeErr);
+      logger.log(
+        `WARNING: deploy succeeded but writing agentcore/deployed-state.json failed: ${msg}.\n` +
+          `  Stack: ${stackName} (region: ${target.region})\n` +
+          `  AWS resources are running but the CLI cannot track them locally.\n` +
+          `  Recovery options:\n` +
+          `    1) Fix the local I/O problem (disk space / permissions on agentcore/) and run \`agentcore status\` to refresh.\n` +
+          `    2) If you want to teardown what was deployed: \`aws cloudformation delete-stack --stack-name ${stackName} --region ${target.region}\``
+      );
+      throw writeErr;
+    }
 
     // Show gateway URLs and target sync status
     if (Object.keys(gateways).length > 0) {

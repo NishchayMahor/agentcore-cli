@@ -1,6 +1,21 @@
 import { ConfigIO } from '../../../lib/index.js';
+import type { AgentEnvSpec } from '../../../schema';
+import { isPaymentEligibleRuntime } from '../../primitives/payment-eligible.js';
 
-export async function getPaymentEnvVars(): Promise<Record<string, string>> {
+/**
+ * Build payment env vars for a dev runtime. Mirrors the CDK stack's deploy-time
+ * injection but reads from `deployed-state.json` (so payments only "activate"
+ * locally once the project has been deployed and state is populated).
+ *
+ * @param runtime The agent runtime spec being launched. When provided and the
+ * runtime is not eligible for payments (non-Python, non-HTTP), an empty map
+ * is returned — matches the CDK behaviour of skipping ineligible runtimes.
+ */
+export async function getPaymentEnvVars(runtime?: AgentEnvSpec): Promise<Record<string, string>> {
+  if (runtime && !isPaymentEligibleRuntime(runtime)) {
+    return {};
+  }
+
   const configIO = new ConfigIO();
   const envVars: Record<string, string> = {};
 
