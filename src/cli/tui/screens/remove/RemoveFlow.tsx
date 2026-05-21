@@ -1,6 +1,6 @@
 import type { RemovableGatewayTarget, RemovalPreview } from '../../../operations/remove';
-import { ErrorPrompt, Panel, Screen, SelectScreen } from '../../components';
 import { paymentManagerPrimitive } from '../../../primitives/registry';
+import { ErrorPrompt, Panel, Screen, SelectScreen } from '../../components';
 import {
   useRemovableABTests,
   useRemovableAgents,
@@ -11,9 +11,9 @@ import {
   useRemovableIdentities,
   useRemovableMemories,
   useRemovableOnlineEvalConfigs,
+  useRemovablePaymentManagers,
   useRemovablePolicies,
   useRemovablePolicyEngines,
-  useRemovablePaymentManagers,
   useRemovableRuntimeEndpoints,
   useRemovalPreview,
   useRemoveABTest,
@@ -198,11 +198,7 @@ export function RemoveFlow({
     isLoading: isLoadingRuntimeEndpoints,
     refresh: refreshRuntimeEndpoints,
   } = useRemovableRuntimeEndpoints();
-  const {
-    paymentManagers,
-    isLoading: isLoadingPayments,
-    refresh: refreshPayments,
-  } = useRemovablePaymentManagers();
+  const { paymentManagers, isLoading: isLoadingPayments, refresh: refreshPayments } = useRemovablePaymentManagers();
 
   // Check if any data is still loading
   const isLoading =

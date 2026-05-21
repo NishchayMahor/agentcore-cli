@@ -9,19 +9,16 @@ describe('autoPayment CLI parsing', () => {
   describe('falsy string values produce false', () => {
     it.each(['false', 'False', 'FALSE', 'no', 'No', 'NO', '0', 'off', 'Off', 'OFF'])(
       'parseAutoPayment("%s") returns false',
-      (val) => {
+      val => {
         expect(parseAutoPayment(val)).toBe(false);
       }
     );
   });
 
   describe('truthy values produce true', () => {
-    it.each(['true', 'True', 'TRUE', 'yes', '1', 'on', 'anything'])(
-      'parseAutoPayment("%s") returns true',
-      (val) => {
-        expect(parseAutoPayment(val)).toBe(true);
-      }
-    );
+    it.each(['true', 'True', 'TRUE', 'yes', '1', 'on', 'anything'])('parseAutoPayment("%s") returns true', val => {
+      expect(parseAutoPayment(val)).toBe(true);
+    });
   });
 
   it('boolean true passes through as true', () => {
@@ -87,13 +84,15 @@ describe('base64 key validation', () => {
   });
 
   it('accepts a valid ~138 byte key', () => {
-    const key = 'RkFLRV9TVFJJUEVfUFJJVllfVEVTVF9LRVlfQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQ==';
+    const key =
+      'RkFLRV9TVFJJUEVfUFJJVllfVEVTVF9LRVlfQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQ==';
     expect(validateBase64Key(key).valid).toBe(true);
   });
 });
 
 describe('credential sanitization regex', () => {
-  const REGEX = /("apiKeySecret"|"walletSecret"|"apiKeyId"|"appId"|"appSecret"|"authorizationPrivateKey"|"authorizationId")\s*:\s*"[^"]*"/g;
+  const REGEX =
+    /("apiKeySecret"|"walletSecret"|"apiKeyId"|"appId"|"appSecret"|"authorizationPrivateKey"|"authorizationId")\s*:\s*"[^"]*"/g;
 
   function sanitize(body: string): string {
     return body.replace(REGEX, '$1:"[REDACTED]"').slice(0, 500);

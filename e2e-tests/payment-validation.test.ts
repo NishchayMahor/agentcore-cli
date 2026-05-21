@@ -26,7 +26,20 @@ describe.sequential('e2e: payments — validation, config, and remove lifecycle'
     await mkdir(testDir, { recursive: true });
 
     const createResult = await runAgentCoreCLI(
-      ['create', '--name', 'PayVal', '--language', 'Python', '--framework', 'Strands', '--model-provider', 'Bedrock', '--memory', 'none', '--json'],
+      [
+        'create',
+        '--name',
+        'PayVal',
+        '--language',
+        'Python',
+        '--framework',
+        'Strands',
+        '--model-provider',
+        'Bedrock',
+        '--memory',
+        'none',
+        '--json',
+      ],
       testDir
     );
     expect(createResult.exitCode, `Create failed: stdout=${createResult.stdout} stderr=${createResult.stderr}`).toBe(0);
@@ -42,7 +55,19 @@ describe.sequential('e2e: payments — validation, config, and remove lifecycle'
 
   it.skipIf(!canRun)('add payment-manager with --auto-payment and --default-spend-limit', async () => {
     const result = await runAgentCoreCLI(
-      ['add', 'payment-manager', '--name', 'cfgMgr', '--pattern', 'interceptor', '--auto-payment', 'false', '--default-spend-limit', '7.50', '--json'],
+      [
+        'add',
+        'payment-manager',
+        '--name',
+        'cfgMgr',
+        '--pattern',
+        'interceptor',
+        '--auto-payment',
+        'false',
+        '--default-spend-limit',
+        '7.50',
+        '--json',
+      ],
       projectPath
     );
     expect(result.exitCode).toBe(0);
@@ -70,8 +95,23 @@ describe.sequential('e2e: payments — validation, config, and remove lifecycle'
 
   it.skipIf(!canRun)('rejects whitespace-only CoinbaseCDP credentials', async () => {
     const result = await runAgentCoreCLI(
-      ['add', 'payment-connector', '--manager', 'cfgMgr', '--name', 'wsConn', '--provider', 'CoinbaseCDP',
-       '--api-key-id', ' ', '--api-key-secret', '  ', '--wallet-secret', '   ', '--json'],
+      [
+        'add',
+        'payment-connector',
+        '--manager',
+        'cfgMgr',
+        '--name',
+        'wsConn',
+        '--provider',
+        'CoinbaseCDP',
+        '--api-key-id',
+        ' ',
+        '--api-key-secret',
+        '  ',
+        '--wallet-secret',
+        '   ',
+        '--json',
+      ],
       projectPath
     );
     expect(result.exitCode).toBe(1);
@@ -84,8 +124,25 @@ describe.sequential('e2e: payments — validation, config, and remove lifecycle'
 
   it.skipIf(!canRun)('rejects non-base64 StripePrivy authorizationPrivateKey', async () => {
     const result = await runAgentCoreCLI(
-      ['add', 'payment-connector', '--manager', 'cfgMgr', '--name', 'badKey', '--provider', 'StripePrivy',
-       '--app-id', 'test', '--app-secret', 'test', '--authorization-private-key', 'not-base64!', '--authorization-id', 'test', '--json'],
+      [
+        'add',
+        'payment-connector',
+        '--manager',
+        'cfgMgr',
+        '--name',
+        'badKey',
+        '--provider',
+        'StripePrivy',
+        '--app-id',
+        'test',
+        '--app-secret',
+        'test',
+        '--authorization-private-key',
+        'not-base64!',
+        '--authorization-id',
+        'test',
+        '--json',
+      ],
       projectPath
     );
     expect(result.exitCode).toBe(1);
@@ -96,8 +153,25 @@ describe.sequential('e2e: payments — validation, config, and remove lifecycle'
 
   it.skipIf(!canRun)('rejects too-short StripePrivy authorizationPrivateKey', async () => {
     const result = await runAgentCoreCLI(
-      ['add', 'payment-connector', '--manager', 'cfgMgr', '--name', 'shortKey', '--provider', 'StripePrivy',
-       '--app-id', 'test', '--app-secret', 'test', '--authorization-private-key', 'dGVzdA==', '--authorization-id', 'test', '--json'],
+      [
+        'add',
+        'payment-connector',
+        '--manager',
+        'cfgMgr',
+        '--name',
+        'shortKey',
+        '--provider',
+        'StripePrivy',
+        '--app-id',
+        'test',
+        '--app-secret',
+        'test',
+        '--authorization-private-key',
+        'dGVzdA==',
+        '--authorization-id',
+        'test',
+        '--json',
+      ],
       projectPath
     );
     expect(result.exitCode).toBe(1);
@@ -107,10 +181,28 @@ describe.sequential('e2e: payments — validation, config, and remove lifecycle'
   });
 
   it.skipIf(!canRun)('accepts valid StripePrivy credentials (PKCS#8 P-256 key)', async () => {
-    const validKey = 'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgX172itZu99Ae6bmVpS+6bwKyFmbuy9vkHAIEXwi1IduhRANCAAS160HztG9NZvTv05zfg76koloQ5G+NJwN8lVR5rRKmCLqe+pyc0znwF9Q+LsENdGqi7zTWVVJhhEq3Xa5Tm4F4';
+    const validKey =
+      'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgX172itZu99Ae6bmVpS+6bwKyFmbuy9vkHAIEXwi1IduhRANCAAS160HztG9NZvTv05zfg76koloQ5G+NJwN8lVR5rRKmCLqe+pyc0znwF9Q+LsENdGqi7zTWVVJhhEq3Xa5Tm4F4';
     const result = await runAgentCoreCLI(
-      ['add', 'payment-connector', '--manager', 'cfgMgr', '--name', 'spConn', '--provider', 'StripePrivy',
-       '--app-id', 'privy-app', '--app-secret', 'privy-secret', '--authorization-private-key', validKey, '--authorization-id', 'auth-123', '--json'],
+      [
+        'add',
+        'payment-connector',
+        '--manager',
+        'cfgMgr',
+        '--name',
+        'spConn',
+        '--provider',
+        'StripePrivy',
+        '--app-id',
+        'privy-app',
+        '--app-secret',
+        'privy-secret',
+        '--authorization-private-key',
+        validKey,
+        '--authorization-id',
+        'auth-123',
+        '--json',
+      ],
       projectPath
     );
     expect(result.exitCode).toBe(0);
@@ -132,8 +224,23 @@ describe.sequential('e2e: payments — validation, config, and remove lifecycle'
 
   it.skipIf(!canRun)('rejects connector on non-existent manager', async () => {
     const result = await runAgentCoreCLI(
-      ['add', 'payment-connector', '--manager', 'ghostMgr', '--name', 'x', '--provider', 'CoinbaseCDP',
-       '--api-key-id', 'a', '--api-key-secret', 'b', '--wallet-secret', 'c', '--json'],
+      [
+        'add',
+        'payment-connector',
+        '--manager',
+        'ghostMgr',
+        '--name',
+        'x',
+        '--provider',
+        'CoinbaseCDP',
+        '--api-key-id',
+        'a',
+        '--api-key-secret',
+        'b',
+        '--wallet-secret',
+        'c',
+        '--json',
+      ],
       projectPath
     );
     expect(result.exitCode).toBe(1);
@@ -145,8 +252,23 @@ describe.sequential('e2e: payments — validation, config, and remove lifecycle'
 
   it.skipIf(!canRun)('add CDP connector for remove testing', async () => {
     const result = await runAgentCoreCLI(
-      ['add', 'payment-connector', '--manager', 'cfgMgr', '--name', 'cdpConn', '--provider', 'CoinbaseCDP',
-       '--api-key-id', 'key-id', '--api-key-secret', 'key-secret', '--wallet-secret', 'wallet-secret', '--json'],
+      [
+        'add',
+        'payment-connector',
+        '--manager',
+        'cfgMgr',
+        '--name',
+        'cdpConn',
+        '--provider',
+        'CoinbaseCDP',
+        '--api-key-id',
+        'key-id',
+        '--api-key-secret',
+        'key-secret',
+        '--wallet-secret',
+        'wallet-secret',
+        '--json',
+      ],
       projectPath
     );
     expect(result.exitCode).toBe(0);

@@ -1,5 +1,3 @@
-import { existsSync } from 'fs';
-import { join } from 'path';
 import {
   ConfigIO,
   ConfigNotFoundError,
@@ -16,6 +14,8 @@ import {
   computePaymentCredentialEnvVarNames,
   computeStripePrivyCredentialEnvVarNames,
 } from '../../primitives/credential-utils';
+import { existsSync } from 'fs';
+import { join } from 'path';
 
 export interface ValidateOptions {
   directory?: string;
@@ -53,7 +53,9 @@ export async function handleValidate(options: ValidateOptions): Promise<Result> 
       if (payment.connectors.length === 0) {
         return {
           success: false,
-          error: new Error(`Payment manager "${payment.name}" has no connectors. Add a connector with \`agentcore add payment-connector --manager ${payment.name}\``),
+          error: new Error(
+            `Payment manager "${payment.name}" has no connectors. Add a connector with \`agentcore add payment-connector --manager ${payment.name}\``
+          ),
         };
       }
       for (const connector of payment.connectors) {
@@ -61,13 +63,17 @@ export async function handleValidate(options: ValidateOptions): Promise<Result> 
         if (!credential) {
           return {
             success: false,
-            error: new Error(`Payment connector "${connector.name}" (manager "${payment.name}") references credential "${connector.credentialName}" which does not exist.`),
+            error: new Error(
+              `Payment connector "${connector.name}" (manager "${payment.name}") references credential "${connector.credentialName}" which does not exist.`
+            ),
           };
         }
         if (credential.authorizerType !== 'PaymentCredentialProvider') {
           return {
             success: false,
-            error: new Error(`Payment connector "${connector.name}" references credential "${connector.credentialName}" with type "${credential.authorizerType}" — expected "PaymentCredentialProvider".`),
+            error: new Error(
+              `Payment connector "${connector.name}" references credential "${connector.credentialName}" with type "${credential.authorizerType}" — expected "PaymentCredentialProvider".`
+            ),
           };
         }
         const connectorProvider = connector.provider ?? 'CoinbaseCDP';
@@ -75,7 +81,9 @@ export async function handleValidate(options: ValidateOptions): Promise<Result> 
         if (credentialProvider && credentialProvider !== connectorProvider) {
           return {
             success: false,
-            error: new Error(`Payment connector "${connector.name}" uses provider "${connectorProvider}" but credential "${connector.credentialName}" is configured for "${credentialProvider}".`),
+            error: new Error(
+              `Payment connector "${connector.name}" uses provider "${connectorProvider}" but credential "${connector.credentialName}" is configured for "${credentialProvider}".`
+            ),
           };
         }
       }
@@ -100,7 +108,9 @@ export async function handleValidate(options: ValidateOptions): Promise<Result> 
       }
       return {
         success: false,
-        error: new Error(`agentcore/.env.local not found. Payment credentials required:\n${expectedVars.map(v => `  ${v}`).join('\n')}\n\nRun 'agentcore add payment-connector --manager <name>' to set credentials interactively.`),
+        error: new Error(
+          `agentcore/.env.local not found. Payment credentials required:\n${expectedVars.map(v => `  ${v}`).join('\n')}\n\nRun 'agentcore add payment-connector --manager <name>' to set credentials interactively.`
+        ),
       };
     }
     if (existsSync(envFilePath)) {
@@ -121,7 +131,9 @@ export async function handleValidate(options: ValidateOptions): Promise<Result> 
               if (missing.length > 0) {
                 return {
                   success: false,
-                  error: new Error(`Missing StripePrivy credentials for connector "${connector.name}" in .env.local: ${missing.join(', ')}`),
+                  error: new Error(
+                    `Missing StripePrivy credentials for connector "${connector.name}" in .env.local: ${missing.join(', ')}`
+                  ),
                 };
               }
             } else {
@@ -134,7 +146,9 @@ export async function handleValidate(options: ValidateOptions): Promise<Result> 
               if (missing.length > 0) {
                 return {
                   success: false,
-                  error: new Error(`Missing CoinbaseCDP credentials for connector "${connector.name}" in .env.local: ${missing.join(', ')}`),
+                  error: new Error(
+                    `Missing CoinbaseCDP credentials for connector "${connector.name}" in .env.local: ${missing.join(', ')}`
+                  ),
                 };
               }
             }
@@ -143,7 +157,9 @@ export async function handleValidate(options: ValidateOptions): Promise<Result> 
       } catch (error) {
         return {
           success: false,
-          error: new Error(`Failed to read .env.local: ${error instanceof Error ? error.message : String(error)}. Fix the file or re-run 'agentcore add payment-connector' to set credentials.`),
+          error: new Error(
+            `Failed to read .env.local: ${error instanceof Error ? error.message : String(error)}. Fix the file or re-run 'agentcore add payment-connector' to set credentials.`
+          ),
         };
       }
     }

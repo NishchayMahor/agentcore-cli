@@ -6,7 +6,14 @@ import { HELP_TEXT } from '../../constants';
 import { useListNavigation, useMultiSelectNavigation } from '../../hooks';
 import { generateUniqueName } from '../../utils';
 import type { AddPaymentManagerConfig } from './types';
-import { AUTH_TYPE_OPTIONS, AUTO_PAYMENT_ITEM_ID, MANAGER_STEP_LABELS, NETWORK_PREFS_ITEM_ID, PAYMENT_PATTERN_OPTIONS, TOOL_ALLOWLIST_ITEM_ID } from './types';
+import {
+  AUTH_TYPE_OPTIONS,
+  AUTO_PAYMENT_ITEM_ID,
+  MANAGER_STEP_LABELS,
+  NETWORK_PREFS_ITEM_ID,
+  PAYMENT_PATTERN_OPTIONS,
+  TOOL_ALLOWLIST_ITEM_ID,
+} from './types';
 import { useAddPaymentManagerWizard } from './useAddPaymentWizard';
 import { Box, Text } from 'ink';
 import React, { useMemo, useRef, useState } from 'react';
@@ -323,7 +330,6 @@ export function AddPaymentManagerScreen({
             </Box>
           </Box>
         )}
-
       </Panel>
     </Screen>
   );

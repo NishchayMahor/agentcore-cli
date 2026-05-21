@@ -239,35 +239,61 @@ export function AddPaymentConnectorScreen({
                 ? [
                     {
                       label: 'App ID',
-                      value: wizard.config.appId ? wizard.config.appId.length > 8 ? '****' + wizard.config.appId.slice(-4) : '••••••••' : '',
+                      value: wizard.config.appId
+                        ? wizard.config.appId.length > 8
+                          ? '****' + wizard.config.appId.slice(-4)
+                          : '••••••••'
+                        : '',
                     },
                     {
                       label: 'App Secret',
-                      value: wizard.config.appSecret ? wizard.config.appSecret.length > 8 ? '****' + wizard.config.appSecret.slice(-4) : '••••••••' : '',
+                      value: wizard.config.appSecret
+                        ? wizard.config.appSecret.length > 8
+                          ? '****' + wizard.config.appSecret.slice(-4)
+                          : '••••••••'
+                        : '',
                     },
                     {
                       label: 'Authorization Private Key',
                       value: wizard.config.authorizationPrivateKey
-                        ? wizard.config.authorizationPrivateKey.length > 8 ? '****' + wizard.config.authorizationPrivateKey.slice(-4) : '••••••••'
+                        ? wizard.config.authorizationPrivateKey.length > 8
+                          ? '****' + wizard.config.authorizationPrivateKey.slice(-4)
+                          : '••••••••'
                         : '',
                     },
                     {
                       label: 'Authorization ID',
-                      value: wizard.config.authorizationId ? wizard.config.authorizationId.length > 8 ? '****' + wizard.config.authorizationId.slice(-4) : '••••••••' : '',
+                      value: wizard.config.authorizationId
+                        ? wizard.config.authorizationId.length > 8
+                          ? '****' + wizard.config.authorizationId.slice(-4)
+                          : '••••••••'
+                        : '',
                     },
                   ]
                 : [
                     {
                       label: 'API Key ID',
-                      value: wizard.config.apiKeyId ? wizard.config.apiKeyId.length > 8 ? '****' + wizard.config.apiKeyId.slice(-4) : '••••••••' : '',
+                      value: wizard.config.apiKeyId
+                        ? wizard.config.apiKeyId.length > 8
+                          ? '****' + wizard.config.apiKeyId.slice(-4)
+                          : '••••••••'
+                        : '',
                     },
                     {
                       label: 'API Key Secret',
-                      value: wizard.config.apiKeySecret ? wizard.config.apiKeySecret.length > 8 ? '****' + wizard.config.apiKeySecret.slice(-4) : '••••••••' : '',
+                      value: wizard.config.apiKeySecret
+                        ? wizard.config.apiKeySecret.length > 8
+                          ? '****' + wizard.config.apiKeySecret.slice(-4)
+                          : '••••••••'
+                        : '',
                     },
                     {
                       label: 'Wallet Secret',
-                      value: wizard.config.walletSecret ? wizard.config.walletSecret.length > 8 ? '****' + wizard.config.walletSecret.slice(-4) : '••••••••' : '',
+                      value: wizard.config.walletSecret
+                        ? wizard.config.walletSecret.length > 8
+                          ? '****' + wizard.config.walletSecret.slice(-4)
+                          : '••••••••'
+                        : '',
                     },
                   ]),
             ]}
