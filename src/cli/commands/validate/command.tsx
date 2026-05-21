@@ -16,6 +16,10 @@ export const registerValidate = (program: Command) => {
         if (result.success) {
           console.log(JSON.stringify({ success: true }));
         } else {
+          // codeql[js/clear-text-logging]: result.error.message contains validation messages
+          // and env-var NAMES (e.g. "AGENTCORE_CREDENTIAL_FOO_API_KEY_SECRET" — the variable
+          // name, not its value). It never contains credential values; the validate flow only
+          // checks .env.local presence and references vars by name.
           console.log(JSON.stringify({ success: false, error: result.error.message }));
         }
         process.exit(result.success ? 0 : 1);
