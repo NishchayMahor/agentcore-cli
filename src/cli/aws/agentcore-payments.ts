@@ -429,8 +429,14 @@ interface ListPaymentSessionsResult {
 }
 
 interface CreatePaymentSessionResult {
-  paymentSessionId: string;
-  status: string;
+  // CreatePaymentSession wraps the session in `paymentSession`, unlike
+  // ListPaymentSessions which returns `paymentSessions[]` at the top level.
+  paymentSession: {
+    paymentSessionId: string;
+    paymentManagerArn?: string;
+    userId?: string;
+    expiryTimeInMinutes?: number;
+  };
 }
 
 /**
@@ -481,5 +487,5 @@ export async function getOrCreatePaymentSession(options: GetOrCreatePaymentSessi
     extraHeaders: userIdHeader,
   })) as CreatePaymentSessionResult;
 
-  return createResult.paymentSessionId;
+  return createResult.paymentSession.paymentSessionId;
 }
