@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 PAYMENT_SYSTEM_PROMPT = """
 You have payment capabilities via the x402 protocol:
-- Payments are processed automatically when you access paid endpoints (HTTP 402 responses)
+- Use http_request to call HTTP endpoints. 402 Payment Required responses are settled automatically by the plugin and the call is retried.
 - Use get_payment_session to check your remaining budget before expensive operations
 - Use get_payment_instrument_balance to check wallet USDC balance
 - Use list_payment_instruments to see available payment instruments
